@@ -29,7 +29,7 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
   const modifierHeld = useModifierHold()
 
   return (
-    <div className={cn('mx-auto max-w-2xl space-y-4 p-6', className)}>
+    <div className={cn('mx-auto max-w-3xl space-y-4 p-6', className)}>
       <div className="flex items-center justify-between">
         <div className="text-sm text-neutral-500">
           Multi-step agent workflows, triggered manually, on a schedule, or by
@@ -65,7 +65,7 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
           </div>
         }
       />
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {data?.map((w) => (
           <div
             key={w.id}
@@ -78,13 +78,13 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
                 navigate(`${w.id}/edit`)
               }
             }}
-            className="group cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 transition duration-200 hover:border-neutral-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+            className="group flex cursor-pointer flex-col rounded-xl border border-neutral-200 bg-white p-4 transition duration-200 hover:border-neutral-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
           >
             <div className="truncate text-base font-medium text-neutral-900">
               {w.name}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
+            <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
               <span className="flex items-center gap-1">
                 <GitBranch className="size-3.5" />
                 {w.latestVersionNumber != null
@@ -127,7 +127,7 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
               </Tooltip>
             </div>
 
-            <div className="mt-3 border-t border-neutral-100 pt-3">
+            <div className="mt-auto border-t border-neutral-100 pt-3">
               {w.agents.length > 0 ? (
                 <AgentIcons agents={w.agents} />
               ) : (
