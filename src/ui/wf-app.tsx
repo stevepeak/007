@@ -17,6 +17,7 @@ import { EvalRunConfigPage } from './evals/run-config-page'
 import { FeedbackDetail } from './feedback-detail'
 import { FeedbackList } from './feedback-list'
 import { useTools } from './hooks'
+import { InsightsList } from './insights-list'
 import { McpConnect } from './mcp/mcp-connect'
 import { ModelsList } from './models-list'
 import { useWfNav, WfNavProvider } from './nav'
@@ -239,6 +240,13 @@ function HomeRoutes({
       return (
         <WfShell crumbs={[sectionCrumb('feedback', { current: true })]} scroll>
           <FeedbackList />
+        </WfShell>
+      )
+    }
+    if (key === 'insights') {
+      return (
+        <WfShell crumbs={[sectionCrumb('insights', { current: true })]} scroll>
+          <InsightsList />
         </WfShell>
       )
     }

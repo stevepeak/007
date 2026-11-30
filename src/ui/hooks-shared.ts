@@ -9,6 +9,7 @@ import type {
   WfDashboardInput,
   WfDataClient,
   WfFeedbackListInput,
+  WfInsightListInput,
   WfRunListInput,
 } from '../server/protocol'
 
@@ -79,6 +80,9 @@ export const keys = {
   feedbackForSubjects: (subjectIds: string[]) => {
     return ['wf', 'feedback-subjects', subjectIds] as const
   },
+  insights: (input: WfInsightListInput) => ['wf', 'insights', input] as const,
+  // Prefix key: invalidates every filter variant of the insights list.
+  insightsAll: ['wf', 'insights'] as const,
 }
 
 // A version published before its AI summary was ready gets one generated in the

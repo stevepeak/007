@@ -28,6 +28,11 @@ import type {
 export type WfServerContext = {
   userId?: string
   /**
+   * Display name for `userId` (a name or email). Snapshotted onto rows that
+   * show their author — the SDK never resolves host users itself.
+   */
+  userLabel?: string
+  /**
    * Which surface the call came in through, recorded on every `wf_change` row
    * this request writes. Defaults to `'ui'` — the console is the overwhelming
    * majority of callers and the one that existed first.

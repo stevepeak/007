@@ -119,6 +119,13 @@ const RULES: (ToolCategory & { match: string[] })[] = [
     match: ['feedback'],
   },
   {
+    key: 'insights',
+    title: 'Insights',
+    blurb: 'Questions people want an agent to investigate — recorded, not yet run.',
+    navKey: 'insights',
+    match: ['insight'],
+  },
+  {
     key: 'platform',
     title: 'Platform',
     blurb: 'Health, the audit feed, and the prose that describes everything.',

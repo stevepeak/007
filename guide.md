@@ -1537,7 +1537,7 @@ scopes, and the client stores and silently refreshes the token from then on.
 `offline_access` is what makes that a one-time cost rather than a prompt at
 every expiry.
 
-**What it exposes.** Fifty-eight tools — twenty-eight reads, and thirty writes
+**What it exposes.** Sixty tools — twenty-nine reads, and thirty-one writes
 registered only for a session whose token carries the write scope.
 
 | Tool                              | Gate      | What it does                                                        |
@@ -1555,6 +1555,7 @@ registered only for a session whose token carries the write scope.
 | `get_run_step`                    | read      | one step unclipped, by the `cursor` `get_run` showed                |
 | `list_feedback`                   | read      | customer thumbs; the down rows name the run that earned them        |
 | `get_feedback_context`            | read      | one complaint **plus** the run that caused it, in one call          |
+| `list_insights`                   | read      | recorded investigation requests — what people want an agent to look into. Nothing runs them yet |
 | `get_tool_catalog`                | read      | every tool an agent could be given: what it does, whether it writes, and whether it is the SDK's, the host's or a connector's. Pass `toolIds` for argument schemas |
 | `list_connectors`                 | read      | the third-party MCP servers we consume tools from, with connection HEALTH. Pass `connectorId` for its tools + schemas |
 | `list_tool_invocations`           | read      | what one tool was really called with, across runs — args, output, failures |
@@ -1583,6 +1584,7 @@ registered only for a session whose token carries the write scope.
 | `update_agent`                    | **write** | rename or restyle an agent. Cosmetic; no version created            |
 | `archive_agent`                   | **write** | retire an agent. Refused while a live workflow still references it  |
 | `triage_feedback`                 | **write** | acknowledge a complaint and write the staff-only resolution note    |
+| `create_insight`                  | **write** | record a question for an agent to investigate. Saved as a request only |
 | `run_agent_preview`               | **write** | one throwaway run of a GENERATION agent. **Every tool simulated**   |
 | `run_decision_preview`            | **write** | judge one state with a DECISION agent — verdict, which rule fired, and the raw distributions |
 | `retry_run`                       | **write** | re-execute a finished run — `restart` on latest, or `resume` the original version. **Real side effects** |

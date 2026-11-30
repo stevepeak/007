@@ -4,6 +4,7 @@ import {
   Boxes,
   Cable,
   History,
+  Lightbulb,
   Plug,
   Target,
   ThumbsUp,
@@ -144,6 +145,18 @@ export const DEFAULT_WF_SECTIONS: WfHubSection[] = [
       card: 'hover:border-teal-300 hover:shadow-lg hover:shadow-teal-100',
       iconRest: 'bg-teal-50 text-teal-600',
       icon: 'group-hover:bg-teal-100 group-hover:text-teal-600 group-hover:shadow-md group-hover:shadow-teal-200',
+    },
+  },
+  {
+    key: 'insights',
+    title: 'Insights',
+    description:
+      'Ask a question about your agents and workflows for an agent to investigate. Recorded for now — nothing runs yet.',
+    icon: Lightbulb,
+    accent: {
+      card: 'hover:border-orange-300 hover:shadow-lg hover:shadow-orange-100',
+      iconRest: 'bg-orange-50 text-orange-600',
+      icon: 'group-hover:bg-orange-100 group-hover:text-orange-600 group-hover:shadow-md group-hover:shadow-orange-200',
     },
   },
   {

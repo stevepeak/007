@@ -9,6 +9,7 @@ import { docsTools } from './tools-docs'
 import { draftTools } from './tools-drafts'
 import { evalRunReadTools, evalRunWriteTools } from './tools-eval-runs'
 import { evalReadTools, evalWriteTools } from './tools-evals'
+import { insightReadTools, insightWriteTools } from './tools-insights'
 import { metaWriteTools } from './tools-meta'
 import { platformReadTools, platformWriteTools } from './tools-platform'
 import { workflowReadTools, workflowWriteTools } from './tools-workflows'
@@ -29,6 +30,7 @@ export function allTools(): WfMcpTool[] {
     ...docsTools(allTools),
     ...readTools(),
     ...platformReadTools(),
+    ...insightReadTools(),
     ...connectorReadTools(),
     ...agentReadTools(),
     ...evalReadTools(),
@@ -39,6 +41,7 @@ export function allTools(): WfMcpTool[] {
     ...evalRunWriteTools(),
     ...metaWriteTools(),
     ...platformWriteTools(),
+    ...insightWriteTools(),
     ...connectorWriteTools(),
     ...agentWriteTools(),
     ...agentPublishTools(),

@@ -178,5 +178,10 @@ export function createWfDataClient(call: WfDataTransport): WfDataClient {
     setFeedbackAcknowledged: bind('setFeedbackAcknowledged'),
     setFeedbackInternalNote: bind('setFeedbackInternalNote'),
     getFeedbackForSubjects: bind('getFeedbackForSubjects'),
+
+    // Insights.
+    createInsight: bind('createInsight'),
+    listInsights: bind('listInsights'),
+    setInsightArchived: bind('setInsightArchived'),
   }
 }

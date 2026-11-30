@@ -21,6 +21,7 @@ import { buildDashboardHandlers } from './handlers/dashboard'
 import { buildEvalHandlers } from './handlers/evals'
 import { buildFeedbackHandlers } from './handlers/feedback'
 import { wfInputSchemas } from './handlers/input-schemas'
+import { buildInsightHandlers } from './handlers/insights'
 import { buildModelHandlers } from './handlers/models'
 import { buildRunHandlers } from './handlers/runs'
 import {
@@ -68,6 +69,7 @@ function buildHandlers<TDeps>(
     ...buildChangeHandlers(),
     ...buildEvalHandlers(opts),
     ...buildFeedbackHandlers(opts),
+    ...buildInsightHandlers(),
     ...buildConnectorHandlers(opts),
     // Here rather than with the eval handlers because it builds the sweep through
     // a client over this same method table.

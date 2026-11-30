@@ -4,6 +4,7 @@ import {
   Bot,
   Boxes,
   History,
+  Lightbulb,
   Plug,
   Target,
   ThumbsUp,
@@ -27,6 +28,7 @@ type WfSectionKey =
   | 'models'
   | 'activity'
   | 'feedback'
+  | 'insights'
   | 'connectors'
   | 'mcp'
 
@@ -42,6 +44,7 @@ const SECTIONS: Record<
   models: { title: 'Models', icon: Boxes, iconClassName: 'text-amber-500', to: 'models' },
   activity: { title: 'Activity', icon: History, iconClassName: 'text-slate-500', to: 'activity' },
   feedback: { title: 'Feedback', icon: ThumbsUp, iconClassName: 'text-teal-500', to: 'feedback' },
+  insights: { title: 'Insights', icon: Lightbulb, iconClassName: 'text-orange-500', to: 'insights' },
   connectors: { title: 'Connectors', icon: Cable, iconClassName: 'text-amber-500', to: 'connectors' },
   mcp: { title: 'MCP', icon: Plug, iconClassName: 'text-fuchsia-500', to: 'mcp' },
 }

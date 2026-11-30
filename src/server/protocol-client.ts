@@ -56,6 +56,11 @@ import type {
   WfFeedbackSubmitInput,
 } from './protocol-feedback'
 import type {
+  WfInsightCreateInput,
+  WfInsightListInput,
+  WfInsightRow,
+} from './protocol-insights'
+import type {
   RetryRunMode,
   WfRunDetail,
   WfRunListInput,
@@ -780,6 +785,18 @@ export interface WfDataClient {
   getFeedbackForSubjects(input: {
     subjectIds: string[]
   }): Promise<WfFeedbackRow[]>
+
+  // Insights — questions someone wants an agent to investigate. Recorded only:
+  // nothing executes them yet. The author is stamped from the authenticated
+  // context server-side.
+  createInsight(input: WfInsightCreateInput): Promise<WfInsightRow>
+  /** Newest-first; active by default, archived with `archived: true`. */
+  listInsights(input: WfInsightListInput): Promise<WfInsightRow[]>
+  /** Archive or restore. Archiving hides an insight; it never deletes it. */
+  setInsightArchived(input: {
+    id: string
+    archived: boolean
+  }): Promise<{ ok: true }>
 }
 
 // The RPC envelope. One POST route, dispatched on `method`.

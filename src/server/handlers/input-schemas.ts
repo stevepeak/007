@@ -471,6 +471,21 @@ export const wfInputSchemas = {
   getFeedbackForSubjects: z.object({
     subjectIds: z.array(z.string()).max(1000),
   }),
+
+  // ---- insights -----------------------------------------------------------
+  createInsight: z.object({
+    prompt: z.string().trim().min(1).max(20000),
+    expectedOutput: z.string().max(2000).nullable().optional(),
+  }),
+  listInsights: z.object({
+    archived: z.boolean().optional(),
+    mine: z.boolean().optional(),
+    search: z.string().max(200).optional(),
+  }),
+  setInsightArchived: z.object({
+    id: z.string().min(1),
+    archived: z.boolean(),
+  }),
 } satisfies Record<keyof WfDataClient, z.ZodType>
 
 /**

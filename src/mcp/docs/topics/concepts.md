@@ -35,6 +35,7 @@ These are the words used in tool results, run traces and the other pages. Where 
 - **Event**: a host-declared trigger kind, such as a chat message arriving. Its `inputSchema` validates the run's input. List them with `list_trigger_events`. See [[triggers]].
 - **Feature request node**: a placeholder for a future idea. It passes its input through unchanged. See [[nodes/feature-request]].
 - **Feedback**: a human thumbs rating on one answer, with triage state. Read it with `list_feedback` and `get_feedback_context`.
+- **Insight**: a question someone wants an agent to investigate and write up. Only recorded today — nothing executes it. Read them with `list_insights`; record one with `create_insight`.
 - **Graph**: the workflow definition, `{ version: 1, nodes, edges }`. See [[graph]].
 - **Inline engine**: the in-process backend with one await per node and no journal. It has low latency and can stream, but no step retries and only limited resume. See [[execution]].
 - **informUser**: a per-node setting for what the end user sees while the step runs (`off` / `static` note / `dynamic` live agent activity). See [[streaming]].

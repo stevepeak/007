@@ -57,6 +57,7 @@ describe('the tool catalog', () => {
       'cancel_run',
       'create_agent',
       'create_eval_set',
+      'create_insight',
       'create_workflow',
       'delete_eval_sample',
       'discard_agent_draft',

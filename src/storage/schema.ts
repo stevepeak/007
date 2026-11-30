@@ -44,6 +44,7 @@ export {
   type WfConnectorTransport,
 } from './schema-connectors'
 export { wfFeedback } from './schema-feedback'
+export { wfInsight } from './schema-insights'
 export {
   wfEvalResult,
   wfEvalRow,
@@ -75,6 +76,7 @@ import {
   wfEvalSet,
 } from './schema-evals'
 import { wfFeedback } from './schema-feedback'
+import { wfInsight } from './schema-insights'
 import { wfModel, wfModelProvider } from './schema-models'
 import { wfRun, wfRunLog, wfRunStep } from './schema-runs'
 import {
@@ -102,6 +104,7 @@ export const wfSchema = {
   wfModelProvider,
   wfModel,
   wfFeedback,
+  wfInsight,
   wfChange,
   wfConnector,
   wfConnectorConnection,

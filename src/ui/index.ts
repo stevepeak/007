@@ -121,6 +121,7 @@ export {
 } from './appearance-picker'
 export { ComingSoon, type ComingSoonProps } from './coming-soon'
 export { FeedbackList, type FeedbackListProps } from './feedback-list'
+export { InsightsList, type InsightsListProps } from './insights-list'
 export {
   ConnectorDetail,
   type ConnectorDetailProps,
@@ -244,6 +245,9 @@ export type {
   WfFeedbackRating,
   WfFeedbackRow,
   WfFeedbackSubmitInput,
+  WfInsightCreateInput,
+  WfInsightListInput,
+  WfInsightRow,
   WfDashboardBucket,
   WfDashboardInput,
   WfDashboardResult,
