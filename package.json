@@ -53,12 +53,12 @@
   "dependencies": {
     "@autoform/core": "^4.0.0",
     "@autoform/react": "^5.0.0",
-    "@cfworker/json-schema": "^4.1.6",
+    "@cfworker/json-schema": "^4.1.7",
     "@cloudflare/puppeteer": "2.0.1",
     "@dagrejs/dagre": "^3.1.4",
-    "@hookform/resolvers": "^7.0.9",
+    "@hookform/resolvers": "^7.0.10",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sentry/cloudflare": "^11.20.0",
+    "@sentry/cloudflare": "^11.21.0",
     "@tanstack/react-query": "^5.108.4",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-placeholder": "^3.35.1",
@@ -68,16 +68,16 @@
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
     "@xyflow/react": "^13.0.3",
-    "ai": "^7.0.184",
+    "ai": "^7.0.185",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "highlight.js": "~11.12.0",
     "jsonata": "^2.3.0",
     "lowlight": "^3.3.0",
-    "lucide-react": "^1.83.0",
+    "lucide-react": "^1.84.0",
     "react-hook-form": "^7.92.0",
     "react-is": "^19.3.1",
-    "recharts": "^3.11.2",
+    "recharts": "^3.11.3",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -91,7 +91,7 @@
     }
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261128.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@dexaai/config": "^0.0.10",
     "@ocavue/eslint-config": "^4.26.0",
     "@types/bun": "^1.4.5",
@@ -99,12 +99,12 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "docx": "^9.16.1",
+    "docx": "^9.16.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.16.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.169.1"
   }
 }
