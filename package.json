@@ -68,13 +68,13 @@
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
     "@xyflow/react": "^13.0.3",
-    "ai": "^7.0.185",
+    "ai": "^7.0.186",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "highlight.js": "~11.12.0",
     "jsonata": "^2.3.0",
     "lowlight": "^3.3.0",
-    "lucide-react": "^1.84.0",
+    "lucide-react": "^1.85.0",
     "react-hook-form": "^7.92.0",
     "react-is": "^19.3.1",
     "recharts": "^3.11.3",
@@ -105,6 +105,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.170.0"
   }
 }
