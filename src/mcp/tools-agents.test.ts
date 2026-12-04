@@ -58,7 +58,7 @@ function tools(): ToolOption[] {
       id: 'search_tickets',
       name: 'Search tickets',
       description: 'finds tickets',
-      kind: 'function',
+      kind: 'ai-tool',
       origin: 'host',
     },
   ]

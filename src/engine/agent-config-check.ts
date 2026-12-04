@@ -49,6 +49,9 @@ export function checkAgentConfig(args: {
   models: readonly ModelOption[]
   decisionModels: readonly DecisionModelOption[]
   toolIds: ReadonlySet<string>
+  /** The catalog's `function` tools — runnable by a Tool node, never by an
+   * agent. Named apart from an unknown id so the fix is obvious. */
+  functionToolIds?: ReadonlySet<string>
   matrix: boolean
 }): string[] {
   return args.kind === 'decision'
@@ -60,6 +63,7 @@ function checkGeneration(args: {
   config: AgentConfig
   models: readonly ModelOption[]
   toolIds: ReadonlySet<string>
+  functionToolIds?: ReadonlySet<string>
 }): string[] {
   const { config, models } = args
   const issues: string[] = []
@@ -81,6 +85,14 @@ function checkGeneration(args: {
   if (unknown.length > 0) {
     issues.push(
       `These tool ids are not in the catalog: ${unknown.join(', ')}. An agent can only be given a registered tool.`,
+    )
+  }
+  const functionTools = config.toolIds.filter((id) => {
+    return args.functionToolIds?.has(id) ?? false
+  })
+  if (functionTools.length > 0) {
+    issues.push(
+      `These are function tools, which only a Tool node can run: ${functionTools.join(', ')}. An agent can only be given AI tools.`,
     )
   }
   if (model) {

@@ -11,7 +11,7 @@ import type { WfDb } from '../storage/client'
 import { listEnabledConnectorTools } from '../storage/data/connectors'
 
 import { callRemoteTool, type McpTarget } from './client'
-import { withConnectorAuth } from './session'
+import { type ConnectorCredentialCache, withConnectorAuth } from './session'
 
 // Connector tools, as the engine already understands tools.
 //
@@ -142,6 +142,7 @@ function validateArgs(
 function toRegistryEntry<TDeps>(
   entry: ConnectorCatalogEntry,
   runtime: ConnectorRuntime,
+  credentials: ConnectorCredentialCache,
 ): ToolRegistryEntry<TDeps> {
   const execute = async (args: Record<string, unknown>): Promise<unknown> => {
     validateArgs(entry, args)
@@ -162,6 +163,7 @@ function toRegistryEntry<TDeps>(
       secret,
       requireCredential: true,
       owner: runtime.owner,
+      cache: credentials,
       run: (auth) => {
         const target: McpTarget = {
           url: entry.connectorUrl,
@@ -207,12 +209,19 @@ function toRegistryEntry<TDeps>(
   }
 }
 
-/** Registry entries for a whole catalog snapshot. */
+/**
+ * Registry entries for a whole catalog snapshot. The entries share one
+ * credential cache: a snapshot is built per run, and `runtime.owner` is fixed
+ * for it, so a connector's credential is read once rather than once per call.
+ */
 export function connectorToolEntries<TDeps>(
   catalog: ConnectorCatalogEntry[],
   runtime: ConnectorRuntime,
 ): ToolRegistryEntry<TDeps>[] {
-  return catalog.map((entry) => toRegistryEntry<TDeps>(entry, runtime))
+  const credentials: ConnectorCredentialCache = new Map()
+  return catalog.map((entry) => {
+    return toRegistryEntry<TDeps>(entry, runtime, credentials)
+  })
 }
 
 /**

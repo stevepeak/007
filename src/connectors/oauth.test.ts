@@ -89,7 +89,7 @@ describe('resolveAccessToken when the refresh is rejected', () => {
       throw new Error('invalid_grant')
     }
 
-    expect(await resolve()).toEqual({
+    expect(await resolve()).toMatchObject({
       token: 'winner-access',
       tokenType: 'Bearer',
     })
@@ -116,7 +116,7 @@ describe('token grants use the discovered server', () => {
       return { access_token: 'fresh', token_type: 'Bearer', expires_in: 3600 }
     }
 
-    expect(await resolve()).toEqual({ token: 'fresh', tokenType: 'Bearer' })
+    expect(await resolve()).toMatchObject({ token: 'fresh', tokenType: 'Bearer' })
     expect(seen?.url).toBe(AS_URL)
     expect((seen?.opts.metadata as { token_endpoint: string }).token_endpoint).toBe(
       TOKEN_ENDPOINT,

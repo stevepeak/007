@@ -87,6 +87,7 @@ describe('createPrepareStep — rule 1, out of turns', () => {
     const { prepareStep, state, entries } = policy({ maxTurns: 3 })
     expect(prepareStep({ stepNumber: 2 })).toEqual({
       toolChoice: 'none',
+      activeTools: [],
       model: ANSWERING,
     })
     expect(state.stepMustAnswer).toBe(true)
@@ -97,6 +98,7 @@ describe('createPrepareStep — rule 1, out of turns', () => {
     const { prepareStep } = policy({ maxTurns: 1 })
     expect(prepareStep({ stepNumber: 0 })).toEqual({
       toolChoice: 'none',
+      activeTools: [],
       model: ANSWERING,
     })
   })
@@ -131,6 +133,7 @@ describe('createPrepareStep — rule 2, out of context window', () => {
     state.lastInputTokens = 600
     expect(prepareStep({ stepNumber: 1 })).toEqual({
       toolChoice: 'none',
+      activeTools: [],
       model: ANSWERING,
     })
     expect(state.stoppedOnContextLimit).toBe(true)
@@ -199,6 +202,7 @@ describe('createPrepareStep — rule 3, out of spend budget', () => {
     state.totalUsage.outputTokens = 100
     expect(prepareStep({ stepNumber: 1 })).toEqual({
       toolChoice: 'none',
+      activeTools: [],
       model: ANSWERING,
     })
     expect(state.stoppedOnTokenBudget).toBe(true)

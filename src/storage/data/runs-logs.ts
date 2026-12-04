@@ -157,23 +157,43 @@ export async function upsertNodeLogs(
   },
 ): Promise<void> {
   const { runId, nodeId } = input
+  await upsertLiveRows(
+    db,
+    input.rows.map(({ ordinal, entry }) => {
+      return liveRowOf({ runId, nodeId, ordinal, entry })
+    }),
+  )
+}
+
+type LiveLogRow = typeof wfRunLog.$inferInsert & { id: string }
+
+type LiveLogInput = {
+  runId: string
+  nodeId: string
+  ordinal: number | string
+  entry: WfRunLogRow
+}
+
+function liveRowOf(input: LiveLogInput): LiveLogRow {
+  const { runId, nodeId, ordinal, entry } = input
+  return {
+    id: liveLogId(runId, nodeId, ordinal),
+    runId,
+    nodeId: entry.nodeId ?? nodeId,
+    nodeKind: entry.nodeKind ?? null,
+    sequence: entry.sequence ?? null,
+    level: entry.level,
+    message: entry.message,
+    meta: entry.meta ?? null,
+    ts: entry.ts,
+  }
+}
+
+async function upsertLiveRows(db: WfDb, input: LiveLogRow[]): Promise<void> {
   // Keyed by id, last write wins: one multi-row upsert can't touch the same
   // row twice, so a repeated slot must collapse before it reaches SQL.
-  const byId = new Map<string, typeof wfRunLog.$inferInsert>()
-  for (const { ordinal, entry } of input.rows) {
-    const id = liveLogId(runId, nodeId, ordinal)
-    byId.set(id, {
-      id,
-      runId,
-      nodeId: entry.nodeId ?? nodeId,
-      nodeKind: entry.nodeKind ?? null,
-      sequence: entry.sequence ?? null,
-      level: entry.level,
-      message: entry.message,
-      meta: entry.meta ?? null,
-      ts: entry.ts,
-    })
-  }
+  const byId = new Map<string, LiveLogRow>()
+  for (const row of input) byId.set(row.id, row)
   const rows = [...byId.values()]
   // One statement per chunk, not per row: an iteration's feed is a line per
   // item, and a row-at-a-time loop here was an N+1 on every `record:` step.
@@ -182,6 +202,38 @@ export async function upsertNodeLogs(
       .insert(wfRunLog)
       .values(rows.slice(i, i + MAX_LOG_ROWS_PER_INSERT))
       .onConflictDoUpdate({ target: wfRunLog.id, set: UPSERT_FROM_EXCLUDED })
+  }
+}
+
+/**
+ * {@link appendRunLog}, coalesced: every entry appended in the same synchronous
+ * stretch lands in ONE multi-row upsert, written on the next microtask.
+ *
+ * An agent emits in bursts — its reasoning, the progress mirror of it, the
+ * turn boundary, a line per parallel tool call — and one statement per line was
+ * an N+1 on every agent node. A microtask (not a timer) is the window on
+ * purpose: the feed still advances as the work does, and nothing is held back
+ * long enough to land after the node's terminal `record:` rewrite.
+ *
+ * `append` resolves once its batch is written and rejects with that batch's
+ * error, so callers keep `appendRunLog`'s best-effort contract.
+ */
+export function createLiveLogWriter(db: WfDb): {
+  append: (input: LiveLogInput) => Promise<void>
+} {
+  let pending: LiveLogRow[] = []
+  let batch: Promise<void> | null = null
+  return {
+    append: (input) => {
+      pending.push(liveRowOf(input))
+      batch ??= Promise.resolve().then(() => {
+        const rows = pending
+        pending = []
+        batch = null
+        return upsertLiveRows(db, rows)
+      })
+      return batch
+    },
   }
 }
 

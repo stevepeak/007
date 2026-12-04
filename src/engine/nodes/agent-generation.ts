@@ -47,6 +47,7 @@ import {
   type AgentNodeResult,
   type RunAgentGenerationArgs,
 } from './agent-generation-types'
+import { withWireToolNames } from './agent-tool-wire-names'
 
 // The shared model-loop core, factored out of `executeAgentNode` so a spawned
 // sub-agent (see `nodes/sub-agent.ts`) runs the IDENTICAL generation logic — one
@@ -96,7 +97,7 @@ async function runToolLoop(
   toolSearch: ToolSearch | null,
 ): Promise<AgentNodeResult> {
   const {
-    model,
+    model: givenModel,
     modelId,
     output,
     maxTurns,
@@ -114,6 +115,7 @@ async function runToolLoop(
     budget,
   } = args
   const schema = structuredSchema(output)
+  const model = withWireToolNames(givenModel)
   const answeringModel = withResponseFormat(model, schema)
   const guard = armTotalBudget(budget)
 
@@ -397,14 +399,15 @@ export async function runAgentGeneration(
 }
 
 /** The per-turn policy, narrowed to the tools loaded so far when some are
- * deferred. Re-read every turn, so a tool loaded on turn 2 is callable on 3. */
+ * deferred. Re-read every turn, so a tool loaded on turn 2 is callable on 3.
+ * A turn the policy already narrowed (an answering turn: none) stays narrowed. */
 function withActiveTools(
   prepareStep: (opts: { stepNumber: number }) => PreparedStep,
   toolSearch: ToolSearch | null,
 ): (opts: { stepNumber: number }) => PreparedStep {
   if (!toolSearch) return prepareStep
-  return (opts) => ({
-    ...prepareStep(opts),
-    activeTools: toolSearch.activeTools(),
-  })
+  return (opts) => {
+    const step = prepareStep(opts)
+    return { ...step, activeTools: step.activeTools ?? toolSearch.activeTools() }
+  }
 }

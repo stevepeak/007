@@ -132,9 +132,10 @@ describe('agent node — deferred tools', () => {
     expect((result.output as { text: string }).text).toBe('Posted.')
     // Turn 1: the up-front tool and the loader — none of Acme's schemas.
     expect(offered[0]?.sort()).toEqual(['lookup', 'search_tools'])
-    // Turn 2: the loaded tool joined; the one nobody asked for did not.
-    expect(offered[1]).toContain('mcp:acme:post')
-    expect(offered[1]).not.toContain('mcp:acme:search')
+    // Turn 2: the loaded tool joined; the one nobody asked for did not. The
+    // model sees wire-safe names (see `agent-tool-wire-names`).
+    expect(offered[1]).toContain('mcp__acme__post')
+    expect(offered[1]).not.toContain('mcp__acme__search')
     expect(called).toEqual(['mcp:acme:post'])
   })
 
@@ -143,8 +144,8 @@ describe('agent node — deferred tools', () => {
     await run(loader(offered), manifest([]), [])
     expect(offered[0]?.sort()).toEqual([
       'lookup',
-      'mcp:acme:post',
-      'mcp:acme:search',
+      'mcp__acme__post',
+      'mcp__acme__search',
     ])
   })
 })

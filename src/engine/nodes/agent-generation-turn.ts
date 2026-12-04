@@ -184,7 +184,10 @@ export function createPrepareStep(
   ): PreparedStep => {
     state.stepMustAnswer = true
     void sink?.log?.({ level: 'info', message, meta })
-    return { toolChoice: 'none', model: answeringModel }
+    // `toolChoice: 'none'` alone is advisory: some models still emit a tool
+    // call, which the SDK turns into a failed step. Declaring no tools at all
+    // leaves the model nothing to call.
+    return { toolChoice: 'none', activeTools: [], model: answeringModel }
   }
   return ({ stepNumber }) => {
     const turn = `turn ${stepNumber + 1}/${maxTurns}`

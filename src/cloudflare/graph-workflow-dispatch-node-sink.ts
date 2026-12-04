@@ -2,7 +2,7 @@ import { stampEntry } from '../engine/run-log-entries'
 import type { ExecutableNode } from '../engine/scheduler'
 import type { RunLogEntry, StreamSink } from '../engine/stream-sink'
 import { createWfDb } from '../storage/client'
-import { appendRunLog, countNodeBodyLogs } from '../storage/data'
+import { countNodeBodyLogs, createLiveLogWriter } from '../storage/data'
 
 import type { GraphWorkflowEnv } from './graph-workflow'
 import { logRowOf } from './graph-workflow-dispatch-logs'
@@ -42,13 +42,13 @@ export function createNodeSink<TDeps, E extends GraphWorkflowEnv>(
   bodyLogs: RunLogEntry[],
   nextOrdinal: () => number,
 ): StreamSink {
-  const logDb = createWfDb(ctx.env.WF_DB)
+  const writer = createLiveLogWriter(createWfDb(ctx.env.WF_DB))
   return {
     log: (entry) => {
       const e = stampEntry({ node, seq, entry })
       const ordinal = nextOrdinal()
       bodyLogs.push(e)
-      void appendRunLog(logDb, {
+      void writer.append({
         runId: ctx.p.workflowRunId,
         nodeId: node.id,
         ordinal,

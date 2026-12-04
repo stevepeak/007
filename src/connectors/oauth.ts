@@ -402,9 +402,40 @@ export async function saveBearerToken(input: {
   })
 }
 
-function needsRefresh(connection: ConnectorConnectionRow): boolean {
+function needsRefresh(connection: { expiresAt: Date | null }): boolean {
   if (!connection.expiresAt) return false
   return connection.expiresAt.getTime() - REFRESH_SKEW_MS <= Date.now()
+}
+
+/**
+ * A usable token plus the connection row it came from. The row's id and status
+ * ride along so a caller can flip the status after the call without reading
+ * the row a second time.
+ */
+export type ResolvedCredential = {
+  token: string
+  tokenType: string
+  connectionId: string
+  status: ConnectorConnectionRow['status']
+  expiresAt: Date | null
+}
+
+/** Whether a resolved credential is still good to hand out without re-reading. */
+export function isCredentialFresh(credential: ResolvedCredential): boolean {
+  return !needsRefresh(credential)
+}
+
+async function credentialOf(
+  row: ConnectorConnectionRow,
+  secret: string,
+): Promise<ResolvedCredential> {
+  return {
+    token: await decryptSecret(row.accessToken, secret),
+    tokenType: row.tokenType,
+    connectionId: row.id,
+    status: row.status,
+    expiresAt: row.expiresAt,
+  }
 }
 
 /**
@@ -424,7 +455,7 @@ export async function resolveAccessToken(input: {
   connector: ConnectorRow
   secret: string
   owner?: ConnectionOwner
-}): Promise<{ token: string; tokenType: string } | null> {
+}): Promise<ResolvedCredential | null> {
   const { db, connector, secret } = input
   const owner = input.owner ?? WORKSPACE_OWNER
   const connection = await getConnection(db, connector.id, owner)
@@ -436,12 +467,7 @@ export async function resolveAccessToken(input: {
     )
   }
 
-  if (!needsRefresh(connection)) {
-    return {
-      token: await decryptSecret(connection.accessToken, secret),
-      tokenType: connection.tokenType,
-    }
-  }
+  if (!needsRefresh(connection)) return await credentialOf(connection, secret)
 
   if (!connection.refreshToken) {
     await setConnectionStatus(db, {
@@ -487,10 +513,7 @@ export async function resolveAccessToken(input: {
     // healthy connection expired.
     const fresh = await getConnection(db, connector.id, owner)
     if (fresh && fresh.tokenVersion !== connection.tokenVersion) {
-      return {
-        token: await decryptSecret(fresh.accessToken, secret),
-        tokenType: fresh.tokenType,
-      }
+      return await credentialOf(fresh, secret)
     }
     await setConnectionStatus(db, {
       connectionId: connection.id,
@@ -502,6 +525,7 @@ export async function resolveAccessToken(input: {
     )
   }
 
+  const expiresAt = expiresAtFrom(tokens)
   const won = await updateConnectionTokens(db, {
     connectionId: connection.id,
     expectedVersion: connection.tokenVersion,
@@ -509,7 +533,7 @@ export async function resolveAccessToken(input: {
     refreshToken: tokens.refresh_token
       ? await encryptSecret(tokens.refresh_token, secret)
       : null,
-    expiresAt: expiresAtFrom(tokens),
+    expiresAt,
     scopes: tokens.scope ?? undefined,
   })
 
@@ -517,6 +541,10 @@ export async function resolveAccessToken(input: {
     return {
       token: tokens.access_token,
       tokenType: tokens.token_type ?? connection.tokenType,
+      connectionId: connection.id,
+      // `updateConnectionTokens` sets it.
+      status: 'connected',
+      expiresAt,
     }
   }
 
@@ -528,8 +556,5 @@ export async function resolveAccessToken(input: {
       `The ${connector.label} connection disappeared mid-refresh.`,
     )
   }
-  return {
-    token: await decryptSecret(fresh.accessToken, secret),
-    tokenType: fresh.tokenType,
-  }
+  return await credentialOf(fresh, secret)
 }

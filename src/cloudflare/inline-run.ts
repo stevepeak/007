@@ -24,8 +24,8 @@ import { safeWrite } from '../engine/telemetry'
 import type { TriggerRegistry } from '../engine/trigger-registry'
 import { createWfDb, type WfDb } from '../storage/client'
 import {
-  appendRunLog,
   completeRun,
+  createLiveLogWriter,
   failRun,
   getRunCancelRequest,
   getRunStatuses,
@@ -146,17 +146,18 @@ function createInlineSink(
   logger: WfLogger,
 ): StreamSink {
   const ordinals = new Map<string, number>()
+  const writer = createLiveLogWriter(db)
   return {
     log: async (entry) => {
       const stamped: RunLogEntry = { ...entry, ts: entry.ts ?? Date.now() }
-      // Entries with no node id (run-level lines) are dropped — `appendRunLog`
-      // keys its deterministic id on the node, so there is nowhere to put them.
+      // Entries with no node id (run-level lines) are dropped — a live row's
+      // deterministic id is keyed on the node, so there is nowhere to put them.
       const nodeId = stamped.nodeId
       if (nodeId) {
         const ordinal = ordinals.get(nodeId) ?? 0
         ordinals.set(nodeId, ordinal + 1)
         try {
-          await appendRunLog(db, {
+          await writer.append({
             runId,
             nodeId,
             ordinal,

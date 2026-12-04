@@ -7,6 +7,7 @@ import { wfSchema } from '../schema'
 import {
   appendRunLog,
   countNodeBodyLogs,
+  createLiveLogWriter,
   getRunLogs,
   getRunProgressFeed,
   replaceNodeLogs,
@@ -48,6 +49,46 @@ async function attempt(db: WfDb, entries: WfRunLogRow[]): Promise<void> {
     })
   }
 }
+
+describe('createLiveLogWriter', () => {
+  test('a synchronous burst lands as one statement, in order', async () => {
+    const db = freshDb()
+    let inserts = 0
+    const counted = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'insert') inserts++
+        return Reflect.get(target, prop, receiver) as unknown
+      },
+    })
+    const writer = createLiveLogWriter(counted)
+    const burst = ['thinking', 'progress', 'turn 2/3'].map((message, i) => {
+      return writer.append({
+        runId: RUN,
+        nodeId: NODE,
+        ordinal: i,
+        entry: entry('info', message, 10 + i),
+      })
+    })
+    await Promise.all(burst)
+    expect(inserts).toBe(1)
+
+    // A later append starts a fresh batch rather than being lost.
+    await writer.append({
+      runId: RUN,
+      nodeId: NODE,
+      ordinal: 3,
+      entry: entry('info', 'done', 20),
+    })
+    expect(inserts).toBe(2)
+    const { rows } = await getRunLogs(db, RUN)
+    expect(rows.map((r) => r.message)).toEqual([
+      'thinking',
+      'progress',
+      'turn 2/3',
+      'done',
+    ])
+  })
+})
 
 describe('live run-log appends', () => {
   let db: WfDb

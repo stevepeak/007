@@ -311,15 +311,15 @@ export async function preflightAgentConfig(
     return { error: `The config is not valid:\n${issues}` }
   }
   const config = parsed.data
+  const catalog = config.toolIds.length > 0 ? await client.listTools() : []
   const issues = checkAgentConfig({
     kind: 'generation',
     config,
     models: await client.listModels(),
     decisionModels: [],
-    toolIds: new Set(
-      config.toolIds.length > 0
-        ? (await client.listTools()).map((t) => t.id)
-        : [],
+    toolIds: new Set(catalog.map((t) => t.id)),
+    functionToolIds: new Set(
+      catalog.filter((t) => t.kind === 'function').map((t) => t.id),
     ),
     matrix: true,
   })

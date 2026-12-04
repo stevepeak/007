@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+  deleteConnection,
   getConnection,
   getConnector,
   setConnectionStatus,
@@ -10,7 +11,7 @@ import { freshDb } from '../storage/db-test-helpers'
 
 import { McpUnauthorizedError, type McpAuth } from './client'
 import { saveBearerToken } from './oauth'
-import { withConnectorAuth } from './session'
+import { type ConnectorCredentialCache, withConnectorAuth } from './session'
 
 const SECRET = 'test-key-do-not-use-in-prod'
 
@@ -107,6 +108,41 @@ describe('withConnectorAuth', () => {
         run: () => Promise.resolve('ok'),
       }),
     ).rejects.toThrow(McpUnauthorizedError)
+  })
+})
+
+describe('withConnectorAuth with a credential cache', () => {
+  test('reuses the cached credential instead of re-reading the row', async () => {
+    const { db, connector } = await setup({ connected: true })
+    const cache: ConnectorCredentialCache = new Map()
+    const base = { db, connector, secret: SECRET, requireCredential: true, cache }
+    await withConnectorAuth({ ...base, run: () => Promise.resolve(null) })
+    // Gone from the table: only the cache can still answer.
+    await deleteConnection(db, 'acme')
+    let seen: McpAuth | undefined
+    await withConnectorAuth({
+      ...base,
+      run: (auth) => {
+        seen = auth
+        return Promise.resolve(null)
+      },
+    })
+    expect(seen).toEqual({ kind: 'bearer', token: 'tok' })
+  })
+
+  test('a 401 evicts the cached credential', async () => {
+    const { db, connector } = await setup({ connected: true })
+    const cache: ConnectorCredentialCache = new Map()
+    const base = { db, connector, secret: SECRET, requireCredential: true, cache }
+    await withConnectorAuth({ ...base, run: () => Promise.resolve(null) })
+    await expect(
+      withConnectorAuth({
+        ...base,
+        run: () => Promise.reject(new McpUnauthorizedError('401')),
+      }),
+    ).rejects.toThrow('401')
+    expect(cache.has('acme')).toBe(false)
+    expect((await getConnection(db, 'acme'))?.status).toBe('expired')
   })
 })
 

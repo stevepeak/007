@@ -158,8 +158,9 @@ describe('agent node — structured output with tools', () => {
       MANIFEST(OBJECT, 2),
     )
 
-    // Turn 1 saw the tool and called it; turn 2 answered from the result.
-    expect(seen.toolsOffered).toEqual([['lookup'], ['lookup']])
+    // Turn 1 saw the tool and called it; turn 2 answered from the result,
+    // with no tool declared to call.
+    expect(seen.toolsOffered).toEqual([['lookup'], []])
     // The schema reaches the provider on the answering turn ONLY: a research
     // turn sent with `response_format` never calls a tool on a provider that
     // enforces it (Venice/DeepSeek, measured), so it goes out without one.
@@ -243,7 +244,7 @@ describe('agent node — structured output with tools', () => {
       MANIFEST({ kind: 'boolean' }, 2),
     )
 
-    expect(seen.toolsOffered).toEqual([['lookup'], ['lookup']])
+    expect(seen.toolsOffered).toEqual([['lookup'], []])
     expect(result.decision).toBe('yes')
     expect(result.decisionReasoning).toBe('former client')
   })
@@ -258,7 +259,7 @@ describe('agent node — structured output with tools', () => {
     ).rejects.toThrow(/No object generated/)
     // Turn 1 research, turn 2 answering (mangled), then the transcript call and
     // its one re-issue — both with the schema, neither with tools.
-    expect(seen.toolsOffered).toEqual([['lookup'], ['lookup'], [], []])
+    expect(seen.toolsOffered).toEqual([['lookup'], [], [], []])
     expect(seen.formats).toEqual([undefined, 'json', 'json', 'json'])
   })
 

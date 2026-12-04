@@ -4,10 +4,22 @@ import {
   type WfConnectionOwner,
 } from '../engine/connection-owner'
 import type { WfDb } from '../storage/client'
-import { getConnection, setConnectionStatus } from '../storage/data/connectors'
+import { setConnectionStatus } from '../storage/data/connectors'
 
 import { McpUnauthorizedError, type McpAuth } from './client'
-import { resolveAccessToken } from './oauth'
+import {
+  isCredentialFresh,
+  resolveAccessToken,
+  type ResolvedCredential,
+} from './oauth'
+
+/**
+ * Credentials already resolved in this run, keyed by connector id. An agent can
+ * call one connector's tools many times per turn; without this every call
+ * re-reads (and re-decrypts) the same connection row. Scope one per run and
+ * owner — the key does not carry the owner.
+ */
+export type ConnectorCredentialCache = Map<string, ResolvedCredential>
 
 /**
  * Talk to a connector's server with its stored credential, keeping the
@@ -22,6 +34,9 @@ import { resolveAccessToken } from './oauth'
  *   connectors page offers Reconnect, instead of every call failing anonymously.
  * - Success with a credential: an `expired` connection the server honours again
  *   flips back to `connected`, or the page keeps offering Reconnect forever.
+ *
+ * With a `cache`, a still-fresh credential is reused instead of re-read; a 401
+ * evicts it so the next call resolves (and possibly refreshes) again.
  */
 export async function withConnectorAuth<T>(args: {
   db: WfDb
@@ -30,16 +45,23 @@ export async function withConnectorAuth<T>(args: {
   requireCredential: boolean
   /** Whose credential to use. Defaults to the workspace's. */
   owner?: WfConnectionOwner
+  cache?: ConnectorCredentialCache
   run: (auth: McpAuth) => Promise<T>
 }): Promise<T> {
-  const { db, connector } = args
+  const { db, connector, cache } = args
   const owner = args.owner ?? WORKSPACE_CONNECTION_OWNER
-  const credential = await resolveAccessToken({
-    db,
-    connector,
-    secret: args.secret,
-    owner,
-  })
+  const cached = cache?.get(connector.id)
+  const credential =
+    cached && isCredentialFresh(cached)
+      ? cached
+      : await resolveAccessToken({
+          db,
+          connector,
+          secret: args.secret,
+          owner,
+        })
+  if (credential) cache?.set(connector.id, credential)
+  else cache?.delete(connector.id)
   if (!credential && args.requireCredential) {
     throw new McpUnauthorizedError(
       `${connector.label} is not connected${describeConnectionOwner(owner)}. Connect it first.`,
@@ -54,26 +76,22 @@ export async function withConnectorAuth<T>(args: {
     )
   } catch (err) {
     if (err instanceof McpUnauthorizedError && credential) {
-      const connection = await getConnection(db, connector.id, owner)
-      if (connection) {
-        await setConnectionStatus(db, {
-          connectionId: connection.id,
-          status: 'expired',
-          error: err.message,
-        })
-      }
+      cache?.delete(connector.id)
+      await setConnectionStatus(db, {
+        connectionId: credential.connectionId,
+        status: 'expired',
+        error: err.message,
+      })
     }
     throw err
   }
-  if (credential) {
-    const connection = await getConnection(db, connector.id, owner)
-    if (connection && connection.status === 'expired') {
-      await setConnectionStatus(db, {
-        connectionId: connection.id,
-        status: 'connected',
-        error: null,
-      })
-    }
+  if (credential?.status === 'expired') {
+    await setConnectionStatus(db, {
+      connectionId: credential.connectionId,
+      status: 'connected',
+      error: null,
+    })
+    credential.status = 'connected'
   }
   return result
 }
