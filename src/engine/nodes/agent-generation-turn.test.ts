@@ -7,6 +7,7 @@ import {
   createLoopState,
   createOnStepFinish,
   createPrepareStep,
+  FINAL_TURN_NOTE,
   type AgentLoopState,
 } from './agent-generation-turn'
 
@@ -94,9 +95,22 @@ describe('createPrepareStep — rule 1, out of turns', () => {
     expect(entries[0]?.message).toContain('turn 3/3, answering — no more tools')
   })
 
+  test('after tool turns, tells the model the tools are gone', () => {
+    // Without it a model offered tools until now may reach for one anyway, and
+    // with none declared that comes back as an empty answer.
+    const { prepareStep } = policy({ maxTurns: 3 })
+    const messages = [{ role: 'user' as const, content: 'question' }]
+    expect(prepareStep({ stepNumber: 2, messages }).messages).toEqual([
+      ...messages,
+      { role: 'user', content: FINAL_TURN_NOTE },
+    ])
+  })
+
   test('maxTurns: 1 makes the very first turn the answering turn', () => {
     const { prepareStep } = policy({ maxTurns: 1 })
-    expect(prepareStep({ stepNumber: 0 })).toEqual({
+    const messages = [{ role: 'user' as const, content: 'question' }]
+    // A first turn never saw a tool, so there is nothing to retract.
+    expect(prepareStep({ stepNumber: 0, messages })).toEqual({
       toolChoice: 'none',
       activeTools: [],
       model: ANSWERING,

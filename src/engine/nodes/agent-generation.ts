@@ -40,6 +40,7 @@ import {
   createPrepareStep,
   type AgentLoopState,
   type PreparedStep,
+  type PrepareStepOpts,
 } from './agent-generation-turn'
 import {
   recordedMessages,
@@ -402,9 +403,9 @@ export async function runAgentGeneration(
  * deferred. Re-read every turn, so a tool loaded on turn 2 is callable on 3.
  * A turn the policy already narrowed (an answering turn: none) stays narrowed. */
 function withActiveTools(
-  prepareStep: (opts: { stepNumber: number }) => PreparedStep,
+  prepareStep: (opts: PrepareStepOpts) => PreparedStep,
   toolSearch: ToolSearch | null,
-): (opts: { stepNumber: number }) => PreparedStep {
+): (opts: PrepareStepOpts) => PreparedStep {
   if (!toolSearch) return prepareStep
   return (opts) => {
     const step = prepareStep(opts)

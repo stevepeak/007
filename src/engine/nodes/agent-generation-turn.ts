@@ -1,4 +1,4 @@
-import type { LanguageModel, StepResult, ToolSet } from 'ai'
+import type { LanguageModel, ModelMessage, StepResult, ToolSet } from 'ai'
 
 import type { StreamSink } from '../stream-sink'
 
@@ -95,7 +95,22 @@ export type PreparedStep = {
   toolChoice?: 'none' | 'required'
   model?: LanguageModel
   activeTools?: string[]
+  messages?: ModelMessage[]
 }
+
+/** What the SDK hands `prepareStep`: the turn, and the conversation so far. */
+export type PrepareStepOpts = { stepNumber: number; messages?: ModelMessage[] }
+
+/**
+ * Closes the conversation on an answering turn that follows tool turns. The
+ * model was offered tools until now and nothing in the transcript says they
+ * are gone, so some models reach for one anyway: with no tools declared the
+ * call comes back as an empty answer. Saying so outright leaves only the answer.
+ */
+export const FINAL_TURN_NOTE =
+  'Tools are no longer available for this request. Do not call any tool. ' +
+  'Write your final answer now, using only what you have already gathered. ' +
+  'If something you looked for was not found, say so in the answer.'
 
 export type TurnPolicyArgs = {
   state: AgentLoopState
@@ -154,7 +169,7 @@ export type TurnPolicyArgs = {
  */
 export function createPrepareStep(
   args: TurnPolicyArgs,
-): (opts: { stepNumber: number }) => PreparedStep {
+): (opts: PrepareStepOpts) => PreparedStep {
   const {
     state,
     modelId,
@@ -179,6 +194,7 @@ export function createPrepareStep(
   const forceFirstTool =
     (args.requireToolFirstTurn ?? false) && maxTurns > 1 && hasTools
   const answerNow = (
+    opts: PrepareStepOpts,
     message: string,
     meta?: Record<string, unknown>,
   ): PreparedStep => {
@@ -187,16 +203,29 @@ export function createPrepareStep(
     // `toolChoice: 'none'` alone is advisory: some models still emit a tool
     // call, which the SDK turns into a failed step. Declaring no tools at all
     // leaves the model nothing to call.
-    return { toolChoice: 'none', activeTools: [], model: answeringModel }
+    const step: PreparedStep = {
+      toolChoice: 'none',
+      activeTools: [],
+      model: answeringModel,
+    }
+    // Only after a turn that offered tools: a first turn never saw any.
+    if (opts.stepNumber > 0 && opts.messages) {
+      step.messages = [
+        ...opts.messages,
+        { role: 'user', content: FINAL_TURN_NOTE },
+      ]
+    }
+    return step
   }
-  return ({ stepNumber }) => {
+  return (opts) => {
+    const { stepNumber } = opts
     const turn = `turn ${stepNumber + 1}/${maxTurns}`
     // Re-decided per step: an agent with no tools always answers, otherwise only
     // the branches below that deny tools qualify.
     state.stepMustAnswer = !hasTools
 
     if (stepNumber >= maxTurns - 1) {
-      return answerNow(`→ ${modelId} (${turn}, answering — no more tools)`)
+      return answerNow(opts, `→ ${modelId} (${turn}, answering — no more tools)`)
     }
 
     // With no growth sample yet (turn 2), the conversation's current size stands
@@ -211,6 +240,7 @@ export function createPrepareStep(
       if (projected + answerReserveTokens > contextLength!) {
         state.stoppedOnContextLimit = true
         return answerNow(
+          opts,
           `→ ${modelId} (${turn}, another turn would reach ~${projected.toLocaleString()} of ${contextLength!.toLocaleString()} — answering while there is room to)`,
           {
             lastInputTokens: state.lastInputTokens,
@@ -227,6 +257,7 @@ export function createPrepareStep(
     if (toolTokenBudget != null && spent >= toolTokenBudget) {
       state.stoppedOnTokenBudget = true
       return answerNow(
+          opts,
         `→ ${modelId} (${turn}, token budget reached at ${spent.toLocaleString()} — answering with what it has)`,
         { spent, toolTokenBudget },
       )
