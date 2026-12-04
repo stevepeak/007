@@ -223,9 +223,11 @@ export function buildAgentHandlers<TDeps>(
           : [],
       ),
       functionToolIds: new Set(
-        [...opts.config.toolRegistry.values()]
-          .filter((t) => t.kind === 'function')
-          .map((t) => t.id),
+        generation && generation.toolIds.length > 0
+          ? [...opts.config.toolRegistry.values()]
+              .filter((t) => t.kind === 'function')
+              .map((t) => t.id)
+          : [],
       ),
       matrix: args.matrix,
     })

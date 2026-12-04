@@ -211,6 +211,19 @@ export function applyDecisionRules(
 }
 
 /**
+ * Nothing a model could judge: `null`, a blank string, or an object or array
+ * with nothing in it. Decision providers reject these with an opaque 400, and
+ * they almost always mean the upstream node produced no output.
+ */
+function isEmptyState(state: unknown): boolean {
+  if (state == null) return true
+  if (typeof state === 'string') return state.trim() === ''
+  if (Array.isArray(state)) return state.length === 0
+  if (typeof state === 'object') return Object.keys(state).length === 0
+  return false
+}
+
+/**
  * Judge `state` with the agent's questions and roll the answers up into one
  * verdict. The whole of what a decision agent does.
  */
@@ -235,6 +248,11 @@ export async function runDecisionAgent(
   }
 
   const state = input.rehydrate ? await input.rehydrate(input.state) : input.state
+  if (isEmptyState(state)) {
+    throw new Error(
+      'This decision agent has nothing to judge: its input is empty. The node feeding it produced no output — check whether that node failed.',
+    )
+  }
   const questions = decisionAgentQuestions(config, variables)
   const decide = getDecider(config.modelId)
 

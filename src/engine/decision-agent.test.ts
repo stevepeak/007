@@ -379,6 +379,26 @@ describe('runDecisionAgent', () => {
     ).rejects.toThrow(/asks no questions/)
     expect(called).toBe(false)
   })
+
+  // An upstream node that failed hands its successor `{}`; the provider
+  // answers that with an opaque 400, so the empty input is named instead.
+  test.each([[{}], [[]], [''], ['   '], [null]] as const)(
+    'refuses an empty state (%p) rather than calling the provider',
+    async (state) => {
+      let called = false
+      await expect(
+        runDecisionAgent({
+          config: config(),
+          state,
+          getDecider: () => {
+            called = true
+            return stubDecider([])
+          },
+        }),
+      ).rejects.toThrow(/nothing to judge/)
+      expect(called).toBe(false)
+    },
+  )
 })
 
 describe('decisionAgentConfigIssues', () => {
