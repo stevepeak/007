@@ -16,6 +16,7 @@ void mock.module('@sentry/cloudflare', () => ({
 
 const { withNodeSpan } = await import('./tracing')
 const { markOverrun } = await import('../engine/nodes/agent-generation-guard')
+const { McpUnauthorizedError } = await import('../connectors/client')
 
 const info = { runId: 'run-1', nodeId: 'agent', nodeKind: 'agent', sequence: 1 }
 
@@ -40,6 +41,14 @@ describe('withNodeSpan — failure capture', () => {
   test('the same overrun on a production run is captured', async () => {
     await fail({ err: markOverrun(new Error('over budget')), isEval: false })
     expect(captured).toHaveLength(1)
+  })
+
+  test('a connector that needs reconnecting is not an issue', async () => {
+    await fail({
+      err: new McpUnauthorizedError('Reconnect it from the connectors page.'),
+      isEval: false,
+    })
+    expect(captured).toHaveLength(0)
   })
 
   test('any other eval failure is captured', async () => {

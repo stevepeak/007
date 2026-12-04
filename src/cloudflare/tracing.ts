@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/cloudflare'
 
+import { McpUnauthorizedError } from '../connectors/client'
 import { agentTimingSpans, type TimingSpan } from '../engine/agent-timeline'
 import { apiErrorDetail } from '../engine/error-detail'
 import type { WfRunManifestEntry } from '../engine/graph'
@@ -126,6 +127,10 @@ export async function withNodeSpan<T>(
       // test, already recorded on the run and in the eval report — not a fault
       // for anyone to triage. The same overrun on a production run still is.
       if (info.isEval && isTotalBudgetOverrun(err)) throw err
+      // A connector whose credentials were refused or can't be refreshed is
+      // already flipped to `expired` and the node fails with a "Reconnect it"
+      // message. The remedy is the user's, so it is not an issue to triage.
+      if (err instanceof McpUnauthorizedError) throw err
       Sentry.captureException(err, (scope) => {
         scope.setTag('wf.run_id', info.runId)
         scope.setTag('wf.node_id', info.nodeId)
