@@ -4,6 +4,7 @@ import {
   buildProviderQuestion,
   chunkQuestions,
   DEFAULT_DECISION_THRESHOLD,
+  DecisionStateTooLargeError,
   resolveVerdicts,
   type Decider,
   type DecisionQuestion,
@@ -444,6 +445,42 @@ function judgeState(args: {
 }
 
 /**
+ * How hard to shrink a state the provider refused as too large, and how many
+ * times to try. A refusal means the char estimate overshot the token cap, so the
+ * next attempt aims well under the size that was refused.
+ */
+const OVERSIZE_SHRINK = 0.6
+const OVERSIZE_RETRIES = 2
+
+/**
+ * Ask the decider, trimming the state and asking again when the provider
+ * refuses it as too large.
+ */
+async function decideFitting(args: {
+  decider: Decider
+  stateFor: (maxChars?: number) => unknown
+  questions: DecisionQuestion[]
+}) {
+  const { decider, stateFor, questions } = args
+  let state = stateFor(decider.maxStateChars)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await decider({ state, questions })
+    } catch (error) {
+      if (!(error instanceof DecisionStateTooLargeError) || attempt >= OVERSIZE_RETRIES) {
+        throw error
+      }
+      const size = JSON.stringify(state).length
+      const smaller = stateFor(Math.floor(size * OVERSIZE_SHRINK))
+      // Nothing left to trim (the tool outputs are already empty): retrying the
+      // same state would be refused the same way.
+      if (JSON.stringify(smaller).length >= size) throw error
+      state = smaller
+    }
+  }
+}
+
+/**
  * Grade every judge check of a row. Returns one outcome per entry of `checks`,
  * by index. Checks sharing an output path are asked in one decider request
  * (split by the decider's `maxQuestionsPerCall`); a request that fails fails
@@ -485,19 +522,21 @@ async function gradeJudges(
 
   await Promise.all(
     [...byPath].flatMap(([path, group]) => {
-      const state = judgeState({
-        output: valueAtPath(input.output, path || undefined),
-        outputPath: path || null,
-        toolCalls,
-        maxChars: decider.maxStateChars,
-      })
+      const stateFor = (maxChars?: number) => {
+        return judgeState({
+          output: valueAtPath(input.output, path || undefined),
+          outputPath: path || null,
+          toolCalls,
+          maxChars,
+        })
+      }
       return chunkQuestions(
         group.map((g) => g.judge.question),
         decider.maxQuestionsPerCall,
       ).map(async (questions) => {
         const members = group.filter((g) => questions.includes(g.judge.question))
         try {
-          const response = await decider({ state, questions })
+          const response = await decideFitting({ decider, stateFor, questions })
           for (const { judge, check, index } of members) {
             const threshold = check.threshold ?? DEFAULT_DECISION_THRESHOLD
             const verdict = resolveVerdicts([judge.question], response.answers, {

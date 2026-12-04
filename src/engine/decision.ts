@@ -217,6 +217,20 @@ export type Decider = ((
   maxStateChars?: number
 }
 
+/**
+ * Thrown by a {@link Decider} when the provider rejected the request as too
+ * large. `maxStateChars` is a character estimate of a token cap, and dense text
+ * (URLs, ids, JSON) packs more tokens per character than prose, so a state under
+ * the estimate can still be refused. The eval grader answers this by trimming
+ * the state further and asking again.
+ */
+export class DecisionStateTooLargeError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options)
+    this.name = 'DecisionStateTooLargeError'
+  }
+}
+
 // ── Catalog: how a host describes its deciders to the editor ─────────────────
 
 /**

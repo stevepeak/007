@@ -57,6 +57,7 @@ export {
   // and the decision agents that judge with it.
   DECISION_QUESTION_TYPES,
   DEFAULT_DECISION_THRESHOLD,
+  DecisionStateTooLargeError,
   buildProviderQuestion,
   chunkQuestions,
   distributionConfidence,

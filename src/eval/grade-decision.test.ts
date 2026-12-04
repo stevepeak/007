@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { Decider, DecisionRequest } from '../engine/decision'
+import {
+  DecisionStateTooLargeError,
+  type Decider,
+  type DecisionRequest,
+} from '../engine/decision'
 import type { CheckTree } from '../engine/eval-schema'
 
 import { gradeRow } from './grade'
@@ -250,6 +254,50 @@ describe('decision_judge', () => {
     expect(state.toolCallsAndResults[0].output).toContain(
       "trimmed to fit the judge's input limit",
     )
+  })
+
+  test('trims further and asks again when the provider refuses the state as too large', async () => {
+    const { decide, calls } = stubDecider(0.8)
+    let refusals = 0
+    const picky: Decider = (request) => {
+      if (JSON.stringify(request.state).length > 8_000) {
+        refusals += 1
+        return Promise.reject(new DecisionStateTooLargeError('too large'))
+      }
+      return decide(request)
+    }
+    const capped = Object.assign(picky, { maxStateChars: 12_000 })
+    const result = await gradeRow({
+      checks: tree(),
+      steps: [],
+      output: 'answer',
+      seededToolCalls: [
+        { toolId: 'read_document', args: {}, output: 'd'.repeat(50_000) },
+      ],
+      getDecider: () => capped,
+      decisionJudgeModelId: 'test:decider',
+    })
+    expect(refusals).toBe(1)
+    expect(calls).toHaveLength(1)
+    expect(JSON.stringify(calls[0].state).length).toBeLessThanOrEqual(8_000)
+    expect(result.status).not.toBe('error')
+  })
+
+  test('gives up when there is nothing left to trim', async () => {
+    let attempts = 0
+    const refuse: Decider = () => {
+      attempts += 1
+      return Promise.reject(new DecisionStateTooLargeError('too large'))
+    }
+    const result = await gradeRow({
+      checks: tree(),
+      steps: [],
+      output: 'answer',
+      getDecider: () => refuse,
+      decisionJudgeModelId: 'test:decider',
+    })
+    expect(attempts).toBe(1)
+    expect(result.status).toBe('error')
   })
 
   test('a failed request errors only the checks it carried', async () => {
