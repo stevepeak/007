@@ -6,6 +6,7 @@ import {
   History,
   Lightbulb,
   Plug,
+  SlidersHorizontal,
   Target,
   ThumbsUp,
   Wrench,
@@ -31,6 +32,7 @@ type WfSectionKey =
   | 'insights'
   | 'connectors'
   | 'mcp'
+  | 'settings'
 
 const SECTIONS: Record<
   WfSectionKey,
@@ -47,6 +49,7 @@ const SECTIONS: Record<
   insights: { title: 'Insights', icon: Lightbulb, iconClassName: 'text-orange-500', to: 'insights' },
   connectors: { title: 'Connectors', icon: Cable, iconClassName: 'text-amber-500', to: 'connectors' },
   mcp: { title: 'MCP', icon: Plug, iconClassName: 'text-fuchsia-500', to: 'mcp' },
+  settings: { title: 'Settings', icon: SlidersHorizontal, iconClassName: 'text-slate-500', to: 'settings' },
 }
 
 /**

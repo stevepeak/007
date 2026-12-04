@@ -122,6 +122,7 @@ export {
 export { ComingSoon, type ComingSoonProps } from './coming-soon'
 export { FeedbackList, type FeedbackListProps } from './feedback-list'
 export { InsightsList, type InsightsListProps } from './insights-list'
+export { SettingsPage, type SettingsPageProps } from './settings/settings-page'
 export {
   ConnectorDetail,
   type ConnectorDetailProps,

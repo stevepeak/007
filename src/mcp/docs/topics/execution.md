@@ -107,7 +107,7 @@ What is **not** retried, even on the durable engine:
 
 An agent whose model stream closes before the provider sends a finish reason, with no text written and no tool called, re-issues the call once in place on both engines, inside the same time budget. A second cutoff fails the node, and that failure is retryable.
 
-A run-scoped override (evals use one) can only **tighten** a timeout, never loosen it.
+A run-scoped override (evals use one) can only **tighten** a timeout, never loosen it. A node with no `execution` policy takes its timeout and retries from the workspace settings the run snapshotted when it started (`get_settings`; see [[limits]]).
 
 ## Engines: `inline` vs `durable`
 

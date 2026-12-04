@@ -1,5 +1,6 @@
 import { nodeKindDescriptor } from './graph-kinds'
 import type { NodeExecution } from './graph-schema'
+import type { WfRuntimeSettings } from './settings'
 
 // How long a node is allowed to run, in ms — the author's declared intent,
 // independent of which backend enforces it.
@@ -30,10 +31,21 @@ export const DEFAULT_NODE_TIMEOUT_MS = 60_000
  * derives from, so every agent inside every iteration would silently run under
  * a 45-second cap while its enclosing step was allowed 20 minutes.
  */
-export function defaultNodeTimeoutMs(kind: string): number {
+export function isAiTimeoutKind(kind: string): boolean {
   return nodeKindDescriptor(kind)?.timeout === 'ai'
-    ? AI_NODE_TIMEOUT_MS
-    : DEFAULT_NODE_TIMEOUT_MS
+}
+
+/**
+ * `settings` is the run's snapshot (see `./settings`); without one the code
+ * defaults above apply, which is exactly the behaviour before settings existed.
+ */
+export function defaultNodeTimeoutMs(
+  kind: string,
+  settings?: Pick<WfRuntimeSettings, 'aiNodeTimeoutMs' | 'nodeTimeoutMs'>,
+): number {
+  return isAiTimeoutKind(kind)
+    ? (settings?.aiNodeTimeoutMs ?? AI_NODE_TIMEOUT_MS)
+    : (settings?.nodeTimeoutMs ?? DEFAULT_NODE_TIMEOUT_MS)
 }
 
 /**
@@ -59,8 +71,10 @@ export function resolveNodeTimeoutMs(
     execution?: NodeExecution
   },
   override?: NodeExecution,
+  settings?: Pick<WfRuntimeSettings, 'aiNodeTimeoutMs' | 'nodeTimeoutMs'>,
 ): number {
-  const own = node.execution?.timeoutMs ?? defaultNodeTimeoutMs(node.kind)
+  const own =
+    node.execution?.timeoutMs ?? defaultNodeTimeoutMs(node.kind, settings)
   return override?.timeoutMs != null
     ? Math.min(own, override.timeoutMs)
     : own

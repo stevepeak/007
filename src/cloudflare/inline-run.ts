@@ -215,7 +215,11 @@ export function buildChildWorkflowRunner<E extends GraphWorkflowEnv>(args: {
     // both engines.
     const settled = room.waitForCallee(
       eventType,
-      resolveNodeTimeoutMs(node, p.runContext.executionOverride),
+      resolveNodeTimeoutMs(
+        node,
+        p.runContext.executionOverride,
+        p.runContext.settings,
+      ),
     )
     let spawned: SpawnedChildRun
     try {
@@ -618,7 +622,12 @@ export async function runInlineGraph<TDeps, E extends GraphWorkflowEnv>(
       // under an eval and another in production.
       resolveModelBudget: (node) => {
         return modelBudgetFor(
-          resolveNodeTimeoutMs(node, p.runContext.executionOverride),
+          resolveNodeTimeoutMs(
+            node,
+            p.runContext.executionOverride,
+            p.runContext.settings,
+          ),
+          p.runContext.settings,
         )
       },
       // One Sentry span per node, pinned to the run's trace id — the same span

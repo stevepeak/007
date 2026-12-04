@@ -33,6 +33,11 @@ import type {
 } from './protocol-agents'
 import type { WfChangeDTO, WfChangeListInput } from './protocol-changes'
 import type {
+  WfRuntimeSettingsDTO,
+  WfRuntimeSettingsUpdateInput,
+  WfRuntimeSettingsUpdateResult,
+} from './protocol-settings'
+import type {
   ConnectorCapability,
   ConnectorDetail,
   ConnectorRefreshResult,
@@ -797,6 +802,18 @@ export interface WfDataClient {
     id: string
     archived: boolean
   }): Promise<{ ok: true }>
+
+  // Workspace runtime settings — timeouts, budgets and retries every new run
+  // snapshots when it starts. See `engine/settings`.
+  getRuntimeSettings(): Promise<WfRuntimeSettingsDTO>
+  /**
+   * Merge `values` (after `reset`) over the current settings, validate, and
+   * save. Rejected with the errors when any cross-field rule fails; warnings
+   * come back in `issues` and do not block. Applies to runs started afterwards.
+   */
+  updateRuntimeSettings(
+    input: WfRuntimeSettingsUpdateInput,
+  ): Promise<WfRuntimeSettingsUpdateResult>
 }
 
 // The RPC envelope. One POST route, dispatched on `method`.

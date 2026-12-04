@@ -125,7 +125,7 @@ export async function dispatchCallee<TDeps, E extends GraphWorkflowEnv>(
   // reporting surfaces as a legible timeout instead of a permanently stuck run.
   const settled = await step.waitForEvent<CalleeDoneWire>(`await:${node.id}`, {
     type: eventType,
-    timeout: resolveStepTimeoutMs(node),
+    timeout: resolveStepTimeoutMs(node, p.runContext.settings),
   })
 
   const output = unwrapCalleeWire({

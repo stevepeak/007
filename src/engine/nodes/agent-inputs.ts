@@ -45,7 +45,8 @@ export function coerceToMessages(input: unknown): UIMessage[] {
  */
 export async function buildAgentMessages(args: {
   inputKind: AgentConfig['inputKind']
-  /** `userPrompt` with its `${vars}` already substituted. */
+  /** `userPrompt` with its `${vars}` already substituted (for a structured
+   * agent, the turn `structuredTurn` rendered). */
   userPrompt: string
   node: AgentNode
   nodeOutputs: Map<string, unknown>
@@ -58,7 +59,9 @@ export async function buildAgentMessages(args: {
     parts: [{ type: 'text', text }],
   })
 
-  if (inputKind === 'task') return [turn(userPrompt)]
+  // A structured agent runs on one turn like a task agent; the caller renders
+  // it from the validated input (`structuredTurn`).
+  if (inputKind !== 'conversation') return [turn(userPrompt)]
 
   const linked = await resolveConversation(node, nodeOutputs, rehydrate)
   if (!linked) {
@@ -102,13 +105,9 @@ export async function resolveNodeInputs(
   nodeOutputs: Map<string, unknown>,
   rehydrate?: (value: unknown) => Promise<unknown>,
 ): Promise<Record<string, string>> {
+  const values = await resolveNodeInputValues(node, nodeOutputs, rehydrate)
   const vars: Record<string, string> = {}
-  for (const [name, binding] of Object.entries(node.config.inputs)) {
-    let value = resolveBinding(binding, nodeOutputs, {
-      nodeId: node.id,
-      name,
-    })
-    if (rehydrate) value = await rehydrate(value)
+  for (const [name, value] of Object.entries(values)) {
     vars[name] =
       typeof value === 'string'
         ? value
@@ -117,4 +116,26 @@ export async function resolveNodeInputs(
           : JSON.stringify(value)
   }
   return vars
+}
+
+/**
+ * The node's input bindings resolved to their raw values, uncoerced — what a
+ * structured agent's input object is built from, so a bound number or array
+ * reaches its schema as one rather than as text.
+ */
+export async function resolveNodeInputValues(
+  node: AgentNode,
+  nodeOutputs: Map<string, unknown>,
+  rehydrate?: (value: unknown) => Promise<unknown>,
+): Promise<Record<string, unknown>> {
+  const values: Record<string, unknown> = {}
+  for (const [name, binding] of Object.entries(node.config.inputs)) {
+    let value = resolveBinding(binding, nodeOutputs, {
+      nodeId: node.id,
+      name,
+    })
+    if (rehydrate) value = await rehydrate(value)
+    values[name] = value
+  }
+  return values
 }

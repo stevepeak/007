@@ -99,6 +99,7 @@ const CHANGE_ENTITY_KINDS = Object.keys({
   assignment: null,
   connector: null,
   connector_tool: null,
+  setting: null,
 } satisfies Record<WfChangeDTO['entityKind'], null>)
 
 /**

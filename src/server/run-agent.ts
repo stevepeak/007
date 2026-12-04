@@ -2,11 +2,7 @@ import type { RunContext, WfSdkConfig } from '../engine/config'
 import { errorFeedLine } from '../engine/error-detail'
 import { executeWorkflow } from '../engine/executor'
 import { resolveWfLogger } from '../engine/logger'
-import {
-  MAX_ROUND_TRIP_MS,
-  MAX_TOOL_MS,
-  remainingBudget,
-} from '../engine/model-budget'
+import { remainingBudget } from '../engine/model-budget'
 import { MANUAL_TRIGGER_KIND } from '../engine/trigger-registry'
 import { ensureAgentEvalWrapper } from '../eval/wrapper'
 import type { WfDb } from '../storage/client'
@@ -16,6 +12,7 @@ import {
   failRun,
   getVersionGraph,
   loadModelPriceMap,
+  loadRuntimeSettings,
   markRunDone,
   markRunRunning,
   resolveRunManifest,
@@ -44,7 +41,11 @@ import { createDurableRunRecorder } from '../storage/run-recorder'
 // instance, no service hop. A caller waiting on an answer inside a request is
 // the whole point.
 
-/** Default ceiling on the whole call, model included. */
+/**
+ * Code default for the ceiling on the whole call, model included. The
+ * workspace's `runAgentTimeoutMs` setting replaces it; a caller's `timeoutMs`
+ * replaces both.
+ */
 export const RUN_AGENT_TIMEOUT_MS = 10_000
 
 /**
@@ -122,13 +123,14 @@ export async function runAgent<TDeps>(opts: {
    * one agent apart in the run list.
    */
   hostContext?: Record<string, string>
-  /** Ceiling on the whole call. Defaults to {@link RUN_AGENT_TIMEOUT_MS}. */
+  /** Ceiling on the whole call. Defaults to the `runAgentTimeoutMs` setting. */
   timeoutMs?: number
 }): Promise<RunAgentResult> {
   const { db, wfConfig } = opts
   const logger = resolveWfLogger(wfConfig.logger)
   const startedAt = Date.now()
-  const timeoutMs = opts.timeoutMs ?? RUN_AGENT_TIMEOUT_MS
+  const settings = await loadRuntimeSettings(db)
+  const timeoutMs = opts.timeoutMs ?? settings.runAgentTimeoutMs
 
   const agentId = await agentIdBySlug(db, opts.slug)
   if (!agentId) throw new Error(`runAgent: no agent with slug "${opts.slug}"`)
@@ -151,6 +153,7 @@ export async function runAgent<TDeps>(opts: {
     actorId: opts.actorId,
     hostContext: opts.hostContext,
     promptVariables: opts.promptVariables,
+    settings,
     env: opts.env,
   }
 
@@ -182,8 +185,9 @@ export async function runAgent<TDeps>(opts: {
   const budgetMs = timeoutMs + ABORT_GRACE_MS
   const callBudget = {
     totalMs: budgetMs,
-    stepMs: Math.min(budgetMs, MAX_ROUND_TRIP_MS),
-    toolMs: Math.min(budgetMs, MAX_TOOL_MS),
+    stepMs: Math.min(budgetMs, settings.modelRoundTripMs),
+    toolMs: Math.min(budgetMs, settings.toolCallMs),
+    maxRetries: settings.modelMaxRetries,
   }
 
   // The walk and the timer race to CLAIM the outcome. A walk that answers

@@ -6,6 +6,7 @@ import {
   History,
   Lightbulb,
   Plug,
+  SlidersHorizontal,
   Target,
   ThumbsUp,
   Wrench,
@@ -180,6 +181,18 @@ export const DEFAULT_WF_SECTIONS: WfHubSection[] = [
       card: 'hover:border-fuchsia-300 hover:shadow-lg hover:shadow-fuchsia-100',
       iconRest: 'bg-fuchsia-50 text-fuchsia-600',
       icon: 'group-hover:bg-fuchsia-100 group-hover:text-fuchsia-600 group-hover:shadow-md group-hover:shadow-fuchsia-200',
+    },
+  },
+  {
+    key: 'settings',
+    title: 'Settings',
+    description:
+      'Timeouts, budgets and retries every run executes under — what each one does and the range we suggest.',
+    icon: SlidersHorizontal,
+    accent: {
+      card: 'hover:border-slate-300 hover:shadow-lg hover:shadow-slate-100',
+      iconRest: 'bg-slate-100 text-slate-600',
+      icon: 'group-hover:bg-slate-200 group-hover:text-slate-700 group-hover:shadow-md group-hover:shadow-slate-200',
     },
   },
 ]

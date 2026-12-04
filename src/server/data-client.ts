@@ -183,5 +183,9 @@ export function createWfDataClient(call: WfDataTransport): WfDataClient {
     createInsight: bind('createInsight'),
     listInsights: bind('listInsights'),
     setInsightArchived: bind('setInsightArchived'),
+
+    // Settings.
+    getRuntimeSettings: bind('getRuntimeSettings'),
+    updateRuntimeSettings: bind('updateRuntimeSettings'),
   }
 }

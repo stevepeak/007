@@ -24,6 +24,7 @@ import { wfInputSchemas } from './handlers/input-schemas'
 import { buildInsightHandlers } from './handlers/insights'
 import { buildModelHandlers } from './handlers/models'
 import { buildRunHandlers } from './handlers/runs'
+import { buildSettingsHandlers } from './handlers/settings'
 import {
   BadRequestError,
   json,
@@ -71,6 +72,7 @@ function buildHandlers<TDeps>(
     ...buildFeedbackHandlers(opts),
     ...buildInsightHandlers(),
     ...buildConnectorHandlers(opts),
+    ...buildSettingsHandlers(),
     // Here rather than with the eval handlers because it builds the sweep through
     // a client over this same method table.
     launchEvalSweep: async (c) => {

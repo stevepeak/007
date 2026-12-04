@@ -188,6 +188,8 @@ export function AgentConfigPanel({
           inputKind={config.inputKind}
           userPrompt={config.userPrompt}
           initialUserPrompt={initialConfig.userPrompt}
+          inputSchema={config.inputSchema}
+          exposedDescription={config.exposedDescription}
           onChange={patch}
           registerSetUserPrompt={registerSetUserPrompt}
         />

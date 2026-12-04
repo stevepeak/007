@@ -162,7 +162,7 @@ async function runToolLoop(
       // `abortSignal` carries our separate total-budget guard.
       timeout: budget && { stepMs: budget.stepMs, toolMs: budget.toolMs },
       abortSignal: guard.signal,
-      maxRetries: MODEL_MAX_RETRIES,
+      maxRetries: budget?.maxRetries ?? MODEL_MAX_RETRIES,
       onStepFinish: createOnStepFinish({
         state,
         modelId,

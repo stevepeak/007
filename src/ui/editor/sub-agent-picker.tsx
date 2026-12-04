@@ -132,8 +132,12 @@ export function SubAgentPicker({
       const o = byKey.get(targetKey(t))
       return {
         displayName: o?.name ?? t.id,
+        description:
+          t.kind === 'agent' ? o?.agent?.exposedDescription : o?.description,
         promptVariables:
           t.kind === 'agent' ? (o?.agent?.inputVariables ?? []) : undefined,
+        inputSchema:
+          o?.agent?.inputKind === 'structured' ? o.agent.inputSchema : null,
       }
     })
   }, [cfg.targets, byKey])

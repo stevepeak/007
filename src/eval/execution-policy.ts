@@ -16,6 +16,8 @@ import type { NodeExecution } from '../engine/graph'
  * (`buildAgentWrapperGraph`), which has no `step.do` and therefore no step
  * retries to suppress — the in-process model budget is the only bound there.
  */
+// The code default: eval runs now take `timeoutMs` from the workspace's
+// `evalNodeTimeoutMs` setting, whose default is this value.
 export const EVAL_NODE_EXECUTION: NodeExecution = {
   timeoutMs: 12 * 60_000,
 }

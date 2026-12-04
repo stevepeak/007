@@ -6,7 +6,11 @@ import type {
 } from '../engine/run-input'
 import { bytesToHex } from '../engine/sha256'
 import { createWfDb } from '../storage/client'
-import { createRun, getVersionGraph } from '../storage/data'
+import {
+  createRun,
+  getVersionGraph,
+  loadRuntimeSettings,
+} from '../storage/data'
 
 import type { EvalSweepParams } from './eval-sweep-start'
 import type { GraphWorkflowParams } from './graph-workflow'
@@ -65,6 +69,11 @@ export async function startGraphRun(
     engine = resolveGraphEngine(version.graph)
   }
 
+  // Snapshotted once, here: every node of this run (and every child it spawns,
+  // which inherits the run context) executes under these values, however the
+  // settings change while it runs.
+  const settings = await loadRuntimeSettings(db)
+
   const traceId = newTraceId()
   const workflowRunId = await createRun(db, {
     workflowVersionId: input.workflowVersionId,
@@ -95,6 +104,7 @@ export async function startGraphRun(
       isEval: input.isEval,
       ...runFlagsOf({ runContext: input }),
       executionOverride: input.executionOverride,
+      settings,
       traceId,
     },
     resumeFromRunId: input.resumeFromRunId,

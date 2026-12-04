@@ -91,6 +91,12 @@ export function heuristicAgentChangeSummary(
 
   if (prev.maxTurns !== next.maxTurns) parts.push('changed the turn limit')
   if (prev.inputKind !== next.inputKind) parts.push('changed the input kind')
+  if (!stableEqual(prev.inputSchema, next.inputSchema)) {
+    parts.push('changed the input schema')
+  }
+  if (prev.exposedDescription !== next.exposedDescription) {
+    parts.push('changed what calling agents are told')
+  }
   if (!stableEqual(prev.output, next.output)) {
     parts.push('changed the output contract')
   }

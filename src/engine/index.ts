@@ -2,6 +2,8 @@ export {
   agentConfigSchema,
   DEFAULT_MAX_TURNS,
   agentInputVariables,
+  AGENT_INPUT_KINDS,
+  structuredInputFields,
   agentModelRequirements,
   agentFromManifest,
   workflowFromManifest,
@@ -42,6 +44,7 @@ export {
   type AgentConfig,
   type AgentNode,
   type AgentOutput,
+  type AgentInputKind,
   type NewWorkflowTrigger,
   type BranchNode,
   type BranchOperator,
@@ -166,6 +169,23 @@ export {
   defaultNodeTimeoutMs,
   resolveNodeTimeoutMs,
 } from './node-timeout'
+export {
+  DEFAULT_RUNTIME_SETTINGS,
+  providerRequestTimeoutFor,
+  resolveRuntimeSettings,
+  runtimeSettingDef,
+  settingsOf,
+  validateRuntimeSettings,
+  WF_RUNTIME_SETTING_DEFS,
+  WF_RUNTIME_SETTING_GROUP_INFO,
+  WF_RUNTIME_SETTING_GROUPS,
+  type WfRuntimeSettingDef,
+  type WfRuntimeSettingGroup,
+  type WfRuntimeSettingIssue,
+  type WfRuntimeSettingKey,
+  type WfRuntimeSettings,
+  type WfRuntimeSettingsPatch,
+} from './settings'
 export { nodeSpanLabel } from './node-label'
 // The node-kind registry — one descriptor per kind (label, icon name, timeout
 // class, palette copy) plus the matching seed table. Adding a kind is an entry

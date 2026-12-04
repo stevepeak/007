@@ -27,7 +27,8 @@ import {
 export type { EvalMatrixModel, EvalMatrixPrompt }
 
 /**
- * How long to wait for one cell's run to reach a terminal status.
+ * How long to wait for one cell's run to reach a terminal status — the code
+ * default; the workspace's `evalWaitMs` setting replaces it.
  *
  * This MUST exceed the server's own bound on a failing agent node (see
  * `EVAL_NODE_EXECUTION` in `./execution-policy`), or it fires first and
@@ -106,6 +107,16 @@ export type RunEvalInput = {
   timeoutMs?: number
 }
 
+// The workspace's `evalWaitMs`, or the code default when the client can't say
+// (a host or test client without the settings method).
+async function evalWaitMs(client: WfDataClient): Promise<number> {
+  try {
+    return (await client.getRuntimeSettings()).settings.evalWaitMs
+  } catch {
+    return EVAL_WAIT_TIMEOUT_MS
+  }
+}
+
 /** Create the umbrella run with its frozen plan, launching nothing. */
 export async function createEvalSweep(
   client: WfDataClient,
@@ -132,7 +143,7 @@ export async function createEvalSweep(
     mode: input.mode ?? 'run',
     configOverride: input.configOverride,
     concurrency: clampConcurrency(input.concurrency),
-    timeoutMs: input.timeoutMs ?? EVAL_WAIT_TIMEOUT_MS,
+    timeoutMs: input.timeoutMs ?? (await evalWaitMs(client)),
     decisionJudgeModelId: judged ? input.decisionJudgeModelId : undefined,
   }
 

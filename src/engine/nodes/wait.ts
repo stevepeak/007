@@ -32,11 +32,14 @@ export type ExecuteWaitNodeArgs = {
   isCancelled?: () => Promise<boolean>
   /** Eval signal — a simulated run never waits on real runs. */
   simulate?: boolean
+  /** How often to re-read the runs (the run's `waitPollMs` setting). */
+  pollMs?: number
   /** Injected by tests. */
   sleep?: (ms: number) => Promise<void>
   now?: () => number
 }
 
+/** The code default; a run's `waitPollMs` setting replaces it. */
 export const WAIT_POLL_INTERVAL_MS = 5_000
 
 /** Statuses after which a run will do no more work it can be waited on for.
@@ -56,6 +59,7 @@ export async function executeWaitNode(
   const { runIds, timeoutMs, onTimeout, progress } = node.config
   const self = node.label || `Wait node ${node.id}`
   const sleep = deps.sleep ?? defaultSleep
+  const pollMs = deps.pollMs ?? WAIT_POLL_INTERVAL_MS
   const now = deps.now ?? Date.now
 
   const raw = runIds
@@ -102,7 +106,7 @@ export async function executeWaitNode(
     }
     if (pending.length === 0) return result([])
 
-    if (now() - startedAt + WAIT_POLL_INTERVAL_MS > limitMs) {
+    if (now() - startedAt + pollMs > limitMs) {
       if (onTimeout === 'fail') {
         throw new Error(
           `${self} timed out after ${Math.round((now() - startedAt) / 1000)}s with ${pending.length} of ${ids.length} runs unfinished.`,
@@ -110,7 +114,7 @@ export async function executeWaitNode(
       }
       return result(pending)
     }
-    await sleep(WAIT_POLL_INTERVAL_MS)
+    await sleep(pollMs)
     if (await deps.isCancelled?.()) return result(pending)
   }
 }

@@ -23,6 +23,7 @@ import { ModelsList } from './models-list'
 import { useWfNav, WfNavProvider } from './nav'
 import { RunPage } from './runs/run-page'
 import { RunsExplorer } from './runs/runs-explorer'
+import { SettingsPage } from './settings/settings-page'
 import { WfShell, WfShellAssetProvider } from './shell'
 import { toolText } from './tool-appearance'
 import { ToolDetail } from './tool-detail'
@@ -264,6 +265,13 @@ function HomeRoutes({
             connectedId={params.get('connected')}
             errorMessage={params.get('connector_error')}
           />
+        </WfShell>
+      )
+    }
+    if (key === 'settings') {
+      return (
+        <WfShell crumbs={[sectionCrumb('settings', { current: true })]} scroll>
+          <SettingsPage />
         </WfShell>
       )
     }

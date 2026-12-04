@@ -149,6 +149,8 @@ function agentSummary(
     disabledToolIds: cfg?.disabledToolIds ?? [],
     modelRequirements: cfg ? agentModelRequirements(cfg) : null,
     inputKind: cfg?.inputKind ?? 'task',
+    inputSchema: cfg?.inputSchema ?? null,
+    exposedDescription: cfg?.exposedDescription ?? '',
     latestVersionNumber,
     workflows,
     decision,

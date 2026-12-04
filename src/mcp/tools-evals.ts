@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { JsonSchema } from '../engine'
+import type { AgentInputKind, JsonSchema } from '../engine'
 import { parseGroupWildcard } from '../engine/connector-tool-id'
 import {
   checkTreeSchema,
@@ -95,6 +95,10 @@ type TargetContract = {
   outputSchema: JsonSchema | null
   /** Anything that would make a run of this Goal fail or grade nothing. */
   warnings: string[]
+}
+
+function sampleKindOf(kind: AgentInputKind): 'task' | 'conversation' {
+  return kind === 'conversation' ? 'conversation' : 'task'
 }
 
 function agentInputTemplate(
@@ -193,8 +197,13 @@ async function resolveTargetContract(
   return {
     targetId,
     name: agent.name,
-    sampleInputKind: agent.inputKind,
-    inputTemplate: agentInputTemplate(agent.inputKind, agent.inputVariables),
+    // A structured agent's sample is a task sample: its fields are the
+    // variables (text, parsed as JSON for non-string fields).
+    sampleInputKind: sampleKindOf(agent.inputKind),
+    inputTemplate: agentInputTemplate(
+      sampleKindOf(agent.inputKind),
+      agent.inputVariables,
+    ),
     // Not the caller's choice: a goal is always started through the manual
     // wrapper (`resolveEvalTarget`), whatever the set records.
     triggerKind: MANUAL_TRIGGER_KIND,

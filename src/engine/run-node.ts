@@ -35,6 +35,7 @@ import { executeWorkflowNode, type ChildWorkflowRunner } from './nodes/workflow'
 import type { ReferenceKind } from './references'
 import type { RunRecorder } from './run-recorder'
 import type { ExecuteInstruction } from './scheduler'
+import { settingsOf, type WfRuntimeSettings } from './settings'
 import { withoutUserProgress, type StreamSink } from './stream-sink'
 import type { ToolRegistry } from './tool-registry'
 
@@ -99,6 +100,8 @@ export type RunNodeContext<TDeps> = RunFlags & {
    * Omitted → unbounded (the inline executor, tests).
    */
   modelBudget?: ModelBudget
+  /** The run's settings snapshot (see `./settings`); absent → code defaults. */
+  settings?: WfRuntimeSettings
   /**
    * When set, an iteration node records each inner subgraph node once per item
    * (scoped by the container id + item index) through this recorder, so the run
@@ -170,6 +173,7 @@ export function buildRunNodeContext<TDeps>(args: {
     resolveBlobRef: config.resolveBlobRef,
     ...runFlagsOf({ runContext }),
     modelBudget: args.modelBudget,
+    settings: runContext.settings,
     subStepRecorder: args.subStepRecorder,
     runChildWorkflow: args.runChildWorkflow,
     isCancelled: args.isCancelled,
@@ -283,6 +287,7 @@ export async function runNode<TDeps>(
         budgetMs: ctx.modelBudget?.totalMs,
         isCancelled: ctx.isCancelled,
         simulate: ctx.simulate,
+        pollMs: settingsOf(ctx).waitPollMs,
       })
       return { schedulerOutput: r.output, recordedOutput: r.output }
     }

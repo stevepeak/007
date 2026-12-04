@@ -75,6 +75,8 @@ const WORDS: Record<number, string> = {
   58: 'fifty-eight',
   59: 'fifty-nine',
   60: 'sixty',
+  61: 'sixty-one',
+  62: 'sixty-two',
 }
 
 describe('the tool catalog ↔ guide.md', () => {

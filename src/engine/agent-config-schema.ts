@@ -114,6 +114,10 @@ export type WebSearchMode = (typeof WEB_SEARCH_MODES)[number]
 // agent nodes don't carry this — they point at an agent by id and the run
 // manifest freezes the resolved config. Name/icon/color are display metadata on
 // the entity, not part of the versioned behavior.
+/** Where an agent's input comes from — see `inputKind` below. */
+export const AGENT_INPUT_KINDS = ['task', 'conversation', 'structured'] as const
+export type AgentInputKind = (typeof AGENT_INPUT_KINDS)[number]
+
 const agentConfigObjectSchema = z.object({
   // Model id passed to the host `getModel(modelId)` factory.
   modelId: z.string().min(1),
@@ -302,7 +306,24 @@ const agentConfigObjectSchema = z.object({
   // whatever its incoming edge happened to carry. That fallback is gone — an
   // edge means sequencing and a source for `ref` bindings, never content — so
   // this field now decides how messages are built. See `engine/nodes/agent.ts`.
-  inputKind: z.enum(['conversation', 'task']).default('task'),
+  //   • 'structured'   — the agent takes a typed object described by
+  //                      `inputSchema`. Each top-level field is one input: a
+  //                      node maps it like a `${var}`, and a parent agent passes
+  //                      it as a typed argument of the `spawn_*` tool, with the
+  //                      schema's `.describe()` text telling it what to send.
+  //                      `userPrompt` renders the turn from the fields; left
+  //                      empty, the turn is the input object as JSON.
+  inputKind: z.enum(AGENT_INPUT_KINDS).default('task'),
+  // The JSON Schema of a `structured` agent's input — compiled from the Zod
+  // source the author writes, exactly like `output.schema`. Always an object
+  // schema; null for the other input kinds.
+  inputSchema: z.record(z.string(), z.unknown()).nullable().default(null),
+  // What a PARENT agent is told about this one when it may delegate to it: the
+  // `spawn_*` tool's description. Written for a model choosing whether and how
+  // to call it — what it does, what to send, what comes back, its caveats. The
+  // agent entity's `description` is internal (cards, pickers) and never reaches
+  // a model.
+  exposedDescription: z.string().default(''),
   // Delegation whitelist + guardrails. Non-empty `targets` makes the engine
   // synthesize `spawn_*` + `await_subagents` tools into this agent's tool set.
   subAgents: subAgentsConfigSchema,
@@ -367,6 +388,18 @@ export const agentConfigSchema = z
           'A task agent needs a user message — it is the only way data reaches it. Write one, using ${variables} you map on each workflow node.',
       })
     }
+    // A structured agent's fields ARE its input; with none, nothing reaches it.
+    if (
+      config.inputKind === 'structured' &&
+      structuredInputFields(config).length === 0
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['inputSchema'],
+        message:
+          'A structured agent needs an input schema with at least one field — e.g. z.object({ query: z.string().describe("…") }).',
+      })
+    }
   })
 export type AgentConfig = z.infer<typeof agentConfigSchema>
 
@@ -380,14 +413,28 @@ export type AgentConfig = z.infer<typeof agentConfigSchema>
  * be silently unmappable and reach the model as a literal `${name}`.
  */
 export function agentInputVariables(
-  config: Pick<AgentConfig, 'prompt' | 'userPrompt'>,
+  config: Pick<AgentConfig, 'prompt' | 'userPrompt'> &
+    Partial<Pick<AgentConfig, 'inputKind' | 'inputSchema'>>,
 ): string[] {
   return [
     ...new Set([
+      ...structuredInputFields(config),
       ...inferPromptVariables(config.prompt),
       ...inferPromptVariables(config.userPrompt),
     ]),
   ]
+}
+
+/**
+ * A structured agent's input fields — the top-level properties of its
+ * `inputSchema`, in declared order. Empty for any other input kind.
+ */
+export function structuredInputFields(
+  config: Partial<Pick<AgentConfig, 'inputKind' | 'inputSchema'>>,
+): string[] {
+  if (config.inputKind !== 'structured') return []
+  const props = config.inputSchema?.properties
+  return props && typeof props === 'object' ? Object.keys(props) : []
 }
 
 /**

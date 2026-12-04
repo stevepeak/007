@@ -24,6 +24,7 @@ There is **no implicit channel**. An incoming edge is sequencing only; it never 
 - `${name}` tokens in `prompt` and `userPrompt` are the agent's **input contract** (the union of both). Each workflow node maps them in its `config.inputs` to a literal or a `ref` into an upstream node's output. Non-string values are JSON-stringified; null becomes empty. An unbound `${var}` reaches the model as the literal token (the editor flags it).
 - Run-level prompt variables supplied by the host are also available; a node-bound value overrides them.
 - `inputKind: "task"` (default) — the model gets exactly one user turn: the rendered `userPrompt`. It must be non-empty (save-time error otherwise).
+- `inputKind: "structured"` — the agent takes a typed object described by `inputSchema` (a JSON Schema object, authored in the editor as Zod). Each top-level field is one input: a workflow node maps it in `config.inputs` like a `${var}` (its **raw** value, not stringified; unbound falls back to the run-level variable of the same name), and a parent agent passes it as a typed argument of the `spawn_*` tool (see [[agents/sub-agents]]). The object is validated against the schema; a mismatch fails the node. Text values for a non-string field are parsed as JSON (`"3"` → `3`), which is how evals and the playground supply them. The single user turn is `userPrompt` with `${field}` substituted, or — when `userPrompt` is empty — the input object as JSON. At least one field is required (save-time error otherwise).
 - `inputKind: "conversation"` — the node **must** bind `config.conversation` to a message list (usually the trigger's `messages`); an unbound or non-array conversation throws at run time. A non-empty `userPrompt` is appended after the thread as the current turn.
 - Spilled large values (blob refs) are rehydrated before interpolation.
 
@@ -33,7 +34,7 @@ There is **no implicit channel**. An incoming edge is sequencing only; it never 
 | ----- | ------- | ------- |
 | `modelId` | required | Composite `provider:model` id from `list_models`. |
 | `prompt` | required | System prompt. Put **instructions only** here: it is the provider's cache prefix, so per-call data in it defeats prompt caching. |
-| `userPrompt` | `""` | The user turn. Required for `task`; optional for `conversation`. Per-call data goes here. |
+| `userPrompt` | `""` | The user turn. Required for `task`; optional for `conversation` and `structured`. Per-call data goes here. |
 | `toolIds` | `[]` | Registry tool ids (from `get_tool_catalog`). Only `ai-tool` entries; a function-only tool cannot be given to an agent, and saving or publishing an agent that lists one is refused. `mcp:<connectorId>:*` attaches a whole connector — every tool it advertises at run time, including ones it adds later — and `<group>:*` a whole host group (e.g. `app:*`). See [[tools]]. |
 | `deferredToolIds` | `[]` | Entries of `toolIds` the model does not see up front: it gets their names through a synthesized `search_tools` tool and loads a tool's schema when it needs it, then calls it by its own id. Use it for a whole connector or group with many tools. An entry listed by its own id overrides the connector covering it. |
 | `disabledToolIds` | `[]` | Tools a whole connector or group would include that this agent must not call. Tools added to it later still arrive. |
@@ -45,7 +46,9 @@ There is **no implicit channel**. An incoming edge is sequencing only; it never 
 | `webSearch` | `"off"` | Provider-side web search: `off`, `auto` (provider decides), `on` (every reply). The query leaves unscreened — use a search tool instead when that matters. |
 | `webCitations` | false | Ask the provider to footnote claims with pages read. Meaningless when `webSearch` is off. |
 | `output` | `{ kind: "text" }` | See below. |
-| `inputKind` | `"task"` | See above. |
+| `inputKind` | `"task"` | `task`, `conversation` or `structured`. See above. |
+| `inputSchema` | `null` | A `structured` agent's input: a JSON Schema object. Field `description`s are what a parent agent reads to know what to send. |
+| `exposedDescription` | `""` | What a **parent agent** is told about this one — appended to its `spawn_*` tool description. Write it for a model choosing whether and how to delegate: what it does, what to send, what it returns, caveats. The entity's `description` (`update_description`) is internal and never reaches a model. |
 | `subAgents` | empty | Delegation whitelist and guardrails. See [[agents/sub-agents]]. |
 | `referenceKinds` | `[]` | Host-defined inline reference kinds this agent writes. Non-empty appends the reference grammar to the prompt and **checks every reference against what the run actually saw** (prompt, messages, every tool result including sub-agents'); an unsourced reference is stripped to its label and a warning logged. Text output only. |
 

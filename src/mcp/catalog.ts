@@ -12,6 +12,7 @@ import { evalReadTools, evalWriteTools } from './tools-evals'
 import { insightReadTools, insightWriteTools } from './tools-insights'
 import { metaWriteTools } from './tools-meta'
 import { platformReadTools, platformWriteTools } from './tools-platform'
+import { settingsReadTools, settingsWriteTools } from './tools-settings'
 import { workflowReadTools, workflowWriteTools } from './tools-workflows'
 
 // The catalog — every tool this build knows about, and the gate that decides
@@ -31,6 +32,7 @@ export function allTools(): WfMcpTool[] {
     ...readTools(),
     ...platformReadTools(),
     ...insightReadTools(),
+    ...settingsReadTools(),
     ...connectorReadTools(),
     ...agentReadTools(),
     ...evalReadTools(),
@@ -42,6 +44,7 @@ export function allTools(): WfMcpTool[] {
     ...metaWriteTools(),
     ...platformWriteTools(),
     ...insightWriteTools(),
+    ...settingsWriteTools(),
     ...connectorWriteTools(),
     ...agentWriteTools(),
     ...agentPublishTools(),

@@ -83,6 +83,7 @@ export const keys = {
   insights: (input: WfInsightListInput) => ['wf', 'insights', input] as const,
   // Prefix key: invalidates every filter variant of the insights list.
   insightsAll: ['wf', 'insights'] as const,
+  runtimeSettings: ['wf', 'runtime-settings'] as const,
 }
 
 // A version published before its AI summary was ready gets one generated in the

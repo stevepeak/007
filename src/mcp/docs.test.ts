@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { z } from 'zod'
 
 import { WF_NODE_KINDS } from '../engine/graph-kinds'
+import { WF_RUNTIME_SETTING_DEFS } from '../engine/settings'
 import {
   agentConfigSchema,
   nodeExecutionSchema,
@@ -105,6 +106,15 @@ describe('MCP docs ↔ the engine', () => {
     expect(undocumented(topicText('agents'), keysOf(agentConfigSchema))).toEqual(
       [],
     )
+  })
+
+  test('`limits` names every workspace runtime setting', () => {
+    expect(
+      undocumented(
+        topicText('limits'),
+        WF_RUNTIME_SETTING_DEFS.map((d) => d.key),
+      ),
+    ).toEqual([])
   })
 
   test('`agents/sub-agents` names every delegation key', () => {

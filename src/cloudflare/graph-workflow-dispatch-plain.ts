@@ -14,6 +14,7 @@ import {
 } from '../engine/nodes/agent-generation'
 import { buildRunNodeContext, runNode } from '../engine/run-node'
 import type { ExecutableNode } from '../engine/scheduler'
+import type { WfRuntimeSettings } from '../engine/settings'
 import type { RunLogEntry, StreamSink } from '../engine/stream-sink'
 import { createWfDb } from '../storage/client'
 import { getRunStatuses } from '../storage/data/runs-inspector'
@@ -47,8 +48,11 @@ import { nodeSpanInfo, withNodeSpan } from './tracing'
 // and `waitForEvent` cannot nest inside a `step.do`.
 
 /** The node's configured step timeout, phrased for the run feed. */
-export function describeStepTimeout(node: ExecutableNode): string {
-  const ms = resolveStepTimeoutMs(node)
+export function describeStepTimeout(
+  node: ExecutableNode,
+  settings?: WfRuntimeSettings,
+): string {
+  const ms = resolveStepTimeoutMs(node, settings)
   const minutes = ms / 60_000
   return minutes >= 1
     ? `${Number(minutes.toFixed(1))} min`
@@ -133,7 +137,7 @@ export async function dispatchPlain<TDeps, E extends GraphWorkflowEnv>(
   onFailure: (captured: CapturedFailure | null) => void,
 ): Promise<RunStepResult> {
   const { step, env, config, p, manifest, scheduler } = ctx
-  return await stepDo(step, `run:${node.id}`, stepOptsFor(node), async () => {
+  return await stepDo(step, `run:${node.id}`, stepOptsFor(node, p.runContext.settings), async () => {
     const rc = runContextFor(p, env)
     const toolDeps = await config.buildRunDeps(rc)
     // Bound the node's model work from INSIDE the step, derived from the
@@ -141,7 +145,11 @@ export async function dispatchPlain<TDeps, E extends GraphWorkflowEnv>(
     // in-process budget is strictly shorter, so it always wins the race —
     // turning a silent external kill into a caught, logged, attributable
     // failure.
-    const modelBudget = modelBudgetFor(resolveStepTimeoutMs(node))
+    const settings = p.runContext.settings
+    const modelBudget = modelBudgetFor(
+      resolveStepTimeoutMs(node, settings),
+      settings,
+    )
     // Every `step.do` ATTEMPT replays this closure from the top, so reset the
     // shared buffer and the capture here: a retry then rewrites the same
     // deterministic rows rather than appending a second copy of the node's feed.
@@ -159,7 +167,7 @@ export async function dispatchPlain<TDeps, E extends GraphWorkflowEnv>(
         level: 'warn',
         message:
           `⟲ Restarting ${nodeLabel(node)} — the previous attempt ended without finishing ` +
-          `(step timeout: ${describeStepTimeout(node)}). Everything above this line is from the abandoned attempt.`,
+          `(step timeout: ${describeStepTimeout(node, p.runContext.settings)}). Everything above this line is from the abandoned attempt.`,
       })
     }
     // First-class user-facing line, first in the node's body feed (so the

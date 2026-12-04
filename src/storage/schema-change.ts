@@ -32,6 +32,9 @@ export const WF_CHANGE_ENTITY_KINDS = [
   // the who-touched-this log.
   'connector',
   'connector_tool',
+  // Workspace settings (one document per key, e.g. `runtime`): they change how
+  // every run executes, so who changed them belongs in the feed.
+  'setting',
 ] as const
 
 export type WfChangeEntityKind = (typeof WF_CHANGE_ENTITY_KINDS)[number]

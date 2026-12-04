@@ -73,6 +73,8 @@ describe('agent workflow references', () => {
         webCitations: false,
         referenceKinds: [],
         inputKind: 'task',
+        inputSchema: null,
+        exposedDescription: '',
         output: { kind: 'text' },
         subAgents: {
           targets: [],

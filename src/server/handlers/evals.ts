@@ -16,7 +16,6 @@ import { agentConfigSchema } from '../../engine/graph'
 import {
   collectSeededToolCalls,
   decisionInvocation,
-  EVAL_NODE_EXECUTION,
   goalPinError,
   gradeRow,
   type GradeDeciderFactory,
@@ -60,6 +59,7 @@ import {
   updateEvalRun,
   updateEvalSet,
   upsertEvalRow,
+  loadRuntimeSettings,
 } from '../../storage/data'
 import type { RunStats, WfChangeRecord } from '../../storage/data'
 import type {
@@ -257,6 +257,7 @@ function driftChange(row: WfChangeRecord): WfEvalDriftChange {
  */
 async function graderSeams<TDeps>(args: {
   opts: CreateWfSdkHandlersOptions<TDeps>
+  db: WfDb
   env: unknown
   decisionJudgeModelId?: string
 }): Promise<{
@@ -264,7 +265,10 @@ async function graderSeams<TDeps>(args: {
   decisionJudgeModelId: string | undefined
 }> {
   const { config } = args.opts
-  const ctx = { triggerKind: 'eval', env: args.env }
+  // Judges run outside any run, so they read the settings themselves — the
+  // eval provider timeout applies to them as much as to eval runs.
+  const settings = await loadRuntimeSettings(args.db)
+  const ctx = { triggerKind: 'eval', env: args.env, settings }
   const getDecider = config.getDecider
   return {
     getDecider: getDecider ? (modelId) => getDecider(modelId, ctx) : undefined,
@@ -583,7 +587,9 @@ export function buildEvalHandlers<TDeps>(
         configOverride,
         // Cap this run's nodes. Applied per-run rather than baked into the
         // graph so it covers an agent whose hidden wrapper was cached long ago.
-        executionOverride: EVAL_NODE_EXECUTION,
+        executionOverride: {
+          timeoutMs: (await loadRuntimeSettings(c.db)).evalNodeTimeoutMs,
+        },
         launchedBy: run.createdBy,
         // The sweep's instance id is its eval run id.
         sweepNotice: cell.sweepEvent
@@ -682,11 +688,14 @@ export function buildEvalHandlers<TDeps>(
 
       const { state, variables } = decisionInvocation(row.input)
       const env = await c.env()
+      const settings = await loadRuntimeSettings(c.db)
       const result = await runDecisionAgent({
         config,
         state,
         variables,
-        getDecider: (modelId) => { return getDecider(modelId, { triggerKind: 'eval', env }) },
+        getDecider: (modelId) => {
+          return getDecider(modelId, { triggerKind: 'eval', env, settings })
+        },
       })
 
       // Graded off the SAME `{ verdict, because, answers }` object the
@@ -699,6 +708,7 @@ export function buildEvalHandlers<TDeps>(
         output: result,
         ...(await graderSeams({
           opts,
+          db: c.db,
           env,
           decisionJudgeModelId: p.decisionJudgeModelId,
         })),
@@ -744,6 +754,7 @@ export function buildEvalHandlers<TDeps>(
       }
       const seams = await graderSeams({
         opts,
+        db: c.db,
         env: await c.env(),
         decisionJudgeModelId: c.params.decisionJudgeModelId,
       })
@@ -782,6 +793,7 @@ export function buildEvalHandlers<TDeps>(
         output: runResult.output,
         ...(await graderSeams({
           opts,
+          db: c.db,
           env,
           decisionJudgeModelId: cell.decisionJudgeModelId,
         })),

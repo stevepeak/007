@@ -259,7 +259,11 @@ export function useEvalSampleDraft({
       ? null
       : targetAgent.kind === 'decision'
         ? 'decision'
-        : (targetAgent.inputKind ?? 'task')
+        : // A structured agent's sample is a task sample — its fields are
+          // the variables.
+          targetAgent.inputKind === 'conversation'
+          ? 'conversation'
+          : 'task'
   const coercedIdRef = useRef<string | null>(null)
   useEffect(() => {
     if (!row || !draft || !expectedKind) return

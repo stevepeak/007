@@ -29,6 +29,8 @@ export const CONFIG_FIELDS: { key: keyof AgentConfig; label: string }[] = [
   { key: 'answerReservePercent', label: 'answer reserve' },
   { key: 'requireToolFirstTurn', label: 'tool-first' },
   { key: 'inputKind', label: 'input kind' },
+  { key: 'inputSchema', label: 'input schema' },
+  { key: 'exposedDescription', label: 'description for calling agents' },
 ]
 
 /** Human labels for every field that differs between two configs. */

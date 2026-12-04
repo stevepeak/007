@@ -1,7 +1,10 @@
+import type { FlexibleSchema } from 'ai'
 import { z } from 'zod'
 
 import type { SubAgentTarget } from '../graph'
 import { slugify } from '../slug'
+
+import { structuredSpawnSchema } from './structured-input'
 
 // Pure synthesis of a delegating agent's tool surface: names, input schemas, and
 // descriptions derived from the whitelist of sub-agents/workflows. Kept free of
@@ -23,17 +26,26 @@ export type SynthesizedTarget = {
   toolName: string
   /** The target's display name, used in the description. */
   displayName: string
-  /** The target's one-line description, when known. */
+  /**
+   * What the parent model is told the target does: an agent's
+   * `exposedDescription`, a workflow's description. Never an agent's internal
+   * `description`.
+   */
   description?: string
   /** Agent targets: the `${var}` names in the target's prompt. */
   promptVariables?: string[]
+  /** Structured agent targets: the input JSON Schema, which becomes the spawn
+   * tool's arguments. */
+  inputSchema?: Record<string, unknown> | null
 }
 
 /** The display info a caller supplies per target (from manifest or UI summary). */
 export type TargetDisplay = {
   displayName: string
+  /** See {@link SynthesizedTarget.description}. */
   description?: string
   promptVariables?: string[]
+  inputSchema?: Record<string, unknown> | null
 }
 
 // Base tool name: the author override verbatim, else `spawn_<slug(name)>`.
@@ -69,16 +81,23 @@ export function synthesizeTargets(
       displayName: d.displayName,
       description: d.description,
       promptVariables: target.kind === 'agent' ? (d.promptVariables ?? []) : undefined,
+      inputSchema: target.kind === 'agent' ? (d.inputSchema ?? null) : undefined,
     }
   })
 }
 
 /**
- * Input schema for one `spawn_*` tool. Agent targets take a `message` plus one
- * optional string per prompt variable; workflow targets take a free-form
- * `input` (mirroring how a workflow node passes its callee's trigger input).
+ * Input schema for one `spawn_*` tool. A structured agent target takes its own
+ * input schema; any other agent target a `message` plus one optional string per
+ * prompt variable; a workflow target a free-form `input` (mirroring how a
+ * workflow node passes its callee's trigger input).
  */
-export function spawnInputSchema(info: SynthesizedTarget): z.ZodType {
+export function spawnInputSchema(
+  info: SynthesizedTarget,
+): FlexibleSchema<Record<string, unknown>> {
+  if (info.target.kind === 'agent' && info.inputSchema) {
+    return structuredSpawnSchema(info.inputSchema)
+  }
   if (info.target.kind === 'workflow') {
     return z.object({
       input: z
@@ -106,12 +125,13 @@ export function spawnInputSchema(info: SynthesizedTarget): z.ZodType {
 export function spawnDescription(info: SynthesizedTarget): string {
   const kind = info.target.kind === 'workflow' ? 'workflow' : 'agent'
   const label = info.target.label ?? info.displayName
-  const what = info.description ? ` ${info.description}` : ''
+  const what = info.description?.trim()
   return (
-    `Delegate to the "${label}" ${kind}.${what} ` +
+    `Delegate to the "${label}" ${kind}. ` +
     `Runs it in the background and returns immediately with a { spawnId } handle — ` +
     `it does NOT block, so you can keep working and spawn more. ` +
-    `Call ${AWAIT_TOOL_NAME} to collect the results before you rely on them.`
+    `Call ${AWAIT_TOOL_NAME} to collect the results before you rely on them.` +
+    (what ? `\n\n${what}` : '')
   )
 }
 

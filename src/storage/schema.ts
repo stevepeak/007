@@ -53,6 +53,7 @@ export {
 } from './schema-evals'
 export { wfModel, wfModelProvider } from './schema-models'
 export { wfRun, wfRunLog, wfRunStep } from './schema-runs'
+export { wfSetting } from './schema-settings'
 export {
   wfWorkflow,
   wfWorkflowAssignment,
@@ -79,6 +80,7 @@ import { wfFeedback } from './schema-feedback'
 import { wfInsight } from './schema-insights'
 import { wfModel, wfModelProvider } from './schema-models'
 import { wfRun, wfRunLog, wfRunStep } from './schema-runs'
+import { wfSetting } from './schema-settings'
 import {
   wfWorkflow,
   wfWorkflowAssignment,
@@ -111,4 +113,5 @@ export const wfSchema = {
   wfConnectorTool,
   wfConnectorClient,
   wfConnectorOauthState,
+  wfSetting,
 }

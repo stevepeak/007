@@ -1,5 +1,6 @@
 import type { Tool } from 'ai'
 
+import { structuredInputFields } from '../agent-config-schema'
 import type { ModelFactory, RunFlags } from '../config'
 import {
   agentFromManifest,
@@ -29,12 +30,14 @@ import {
   buildAgentMessages,
   coerceToMessages,
   resolveNodeInputs,
+  resolveNodeInputValues,
 } from './agent-inputs'
 import {
   enabledReferenceKinds,
   finalizeReferences,
   withReferencePrompt,
 } from './agent-references'
+import { structuredTurn } from './structured-input'
 import { type SubAgentRunCtx, synthesizeDelegationTools } from './sub-agent'
 
 // `./agent` is the single entry point for the agent node: the input helpers live
@@ -303,13 +306,30 @@ export async function executeAgentNode<TDeps>(
     ...promptVariables,
     ...(await resolveNodeInputs(node, nodeOutputs, rehydrate)),
   }
+  // A structured agent's turn is its input object, validated: built from the
+  // RAW bound values of its schema's fields, so types survive to the check.
+  const userPrompt =
+    config.inputKind === 'structured'
+      ? structuredTurn({
+          config,
+          input: await structuredNodeInput({
+            config,
+            node,
+            nodeOutputs,
+            promptVariables,
+            rehydrate,
+          }),
+          vars,
+          label: `Agent ${node.id}`,
+        })
+      : substitutePromptVariables(config.userPrompt, vars)
   // The agent's messages, built ONLY from what the author declared. An incoming
   // edge means sequencing and a source for `ref` bindings — never content. It is
   // deliberately not consulted here: `input` reaches the model only where a
   // binding names it, so nothing arrives that the prompts didn't ask for.
   const messages = await buildAgentMessages({
     inputKind: config.inputKind,
-    userPrompt: substitutePromptVariables(config.userPrompt, vars),
+    userPrompt,
     node,
     nodeOutputs,
     rehydrate,
@@ -366,4 +386,30 @@ export async function executeAgentNode<TDeps>(
       : err
   }
   return { ...result, meta: { ...result.meta, ...stamp } }
+}
+
+/**
+ * A structured agent's input object from a node: its schema's fields, each from
+ * the node binding of the same name, else the run-level variable (how the
+ * playground and evals supply them). A field with neither is left out, so the
+ * schema decides whether it was required.
+ */
+async function structuredNodeInput(args: {
+  config: AgentConfig
+  node: AgentNode
+  nodeOutputs: Map<string, unknown>
+  promptVariables: Record<string, string | undefined> | undefined
+  rehydrate?: (value: unknown) => Promise<unknown>
+}): Promise<Record<string, unknown>> {
+  const values = await resolveNodeInputValues(
+    args.node,
+    args.nodeOutputs,
+    args.rehydrate,
+  )
+  const input: Record<string, unknown> = {}
+  for (const field of structuredInputFields(args.config)) {
+    const value = values[field] ?? args.promptVariables?.[field]
+    if (value !== undefined) input[field] = value
+  }
+  return input
 }

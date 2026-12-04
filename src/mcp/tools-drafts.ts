@@ -162,7 +162,10 @@ export function draftTools(): WfMcpTool[] {
           steps: detail.steps,
           node,
           target: {
-            inputKind: agent.agent.inputKind,
+            // A structured agent's sample is a task sample: its fields are
+            // the variables.
+            inputKind:
+              agent.agent.inputKind === 'conversation' ? 'conversation' : 'task',
             inputVariables: agent.agent.inputVariables,
           },
           layer,

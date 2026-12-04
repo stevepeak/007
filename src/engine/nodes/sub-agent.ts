@@ -22,6 +22,7 @@ import {
   SpawnManager,
   type SpawnRunResult,
 } from './spawn-manager'
+import { structuredTurn } from './structured-input'
 import {
   AWAIT_TOOL_NAME,
   awaitDescription,
@@ -126,7 +127,21 @@ async function runAgentTarget<TDeps>(
     })
   }
 
-  const { message, vars: spawnVars } = agentSpawnInput(input)
+  // A structured target was called with its own typed arguments (already
+  // validated by the spawn tool's schema): they render its turn exactly as a
+  // node's bindings would. Anything else gets `message` as its turn.
+  const { message, vars: spawnVars } =
+    config.inputKind === 'structured'
+      ? {
+          message: structuredTurn({
+            config,
+            input: (input ?? {}) as Record<string, unknown>,
+            vars: ctx.promptVariables ?? {},
+            label: `Sub-agent ${target.id}`,
+          }),
+          vars: {},
+        }
+      : agentSpawnInput(input)
 
   // Bracket the sub-agent generation so the child step's Speed reflects real
   // work. Runs inline within the primary node's step, so wall-clock is exact.
@@ -301,7 +316,10 @@ export function synthesizeDelegationTools<TDeps>(
       const e = agentFromManifest(manifest, target.id, target.version ?? null)
       return {
         displayName: e?.name || target.id,
+        description: e?.config.exposedDescription,
         promptVariables: e ? inferPromptVariables(e.config.prompt) : [],
+        inputSchema:
+          e?.config.inputKind === 'structured' ? e.config.inputSchema : null,
       }
     }
     const e = workflowFromManifest(manifest, target.id)

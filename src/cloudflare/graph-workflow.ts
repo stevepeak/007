@@ -7,6 +7,7 @@ import {
 import { withRunConnectors } from '../connectors/registry'
 import type { EvalSweepNotice } from '../engine/run-input'
 import type { RunFlags, WfSdkConfig } from '../engine/config'
+import type { WfRuntimeSettings } from '../engine/settings'
 import { errorFeedLine } from '../engine/error-detail'
 import {
   classifyFailure,
@@ -144,6 +145,11 @@ export type GraphRunContextInput = RunFlags & {
    * without editing anybody's published graph. See `RunContext`.
    */
   executionOverride?: NodeExecution
+  /**
+   * The workspace runtime settings, snapshotted by `startGraphRun` and
+   * inherited by every child run. See `RunContext.settings`.
+   */
+  settings?: WfRuntimeSettings
   /** Stable 32-hex trace id, minted by `startGraphRun`, used to group every
    * per-node Sentry span into one distributed trace. */
   traceId?: string

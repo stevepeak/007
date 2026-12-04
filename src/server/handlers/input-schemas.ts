@@ -2,6 +2,11 @@ import { z } from 'zod'
 
 import { WF_AGENT_KINDS } from '../../engine/agent-kind'
 import {
+  WF_RUNTIME_SETTING_DEFS,
+  wfRuntimeSettingsPatchSchema,
+  type WfRuntimeSettingKey,
+} from '../../engine/settings'
+import {
   WF_CHANGE_ENTITY_KINDS,
   WF_EVAL_TARGET_KINDS,
 } from '../../storage/schema'
@@ -485,6 +490,18 @@ export const wfInputSchemas = {
   setInsightArchived: z.object({
     id: z.string().min(1),
     archived: z.boolean(),
+  }),
+
+  // ---- settings -----------------------------------------------------------
+  getRuntimeSettings: NO_INPUT,
+  // Each value is checked against its own hard bounds here; cross-field rules
+  // need the merged result, so the handler applies those.
+  updateRuntimeSettings: z.object({
+    values: wfRuntimeSettingsPatchSchema.optional(),
+    reset: z
+      .array(z.enum(WF_RUNTIME_SETTING_DEFS.map((d) => d.key) as [WfRuntimeSettingKey, ...WfRuntimeSettingKey[]]))
+      .optional(),
+    dryRun: z.boolean().optional(),
   }),
 } satisfies Record<keyof WfDataClient, z.ZodType>
 

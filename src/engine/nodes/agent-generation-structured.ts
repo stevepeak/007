@@ -96,6 +96,7 @@ export async function runStructuredGeneration(
       schema,
       guard,
       sink,
+      maxRetries: budget?.maxRetries,
     })
   })
   logModelCallEnd(sink, modelId, startedAt, {
@@ -144,6 +145,8 @@ export async function issueStructured(args: {
   schema: JsonSchema
   guard: Pick<BudgetGuard, 'signal' | 'overran'>
   sink?: StreamSink
+  /** Provider-level retries; absent → {@link MODEL_MAX_RETRIES}. */
+  maxRetries?: number
 }) {
   const { model, modelId, systemPrompt, messages, schema, guard, sink } = args
   for (let attempt = 1; ; attempt++) {
@@ -154,7 +157,7 @@ export async function issueStructured(args: {
         messages,
         schema: jsonSchema(schema),
         abortSignal: guard.signal,
-        maxRetries: MODEL_MAX_RETRIES,
+        maxRetries: args.maxRetries ?? MODEL_MAX_RETRIES,
       })
     } catch (err) {
       if (

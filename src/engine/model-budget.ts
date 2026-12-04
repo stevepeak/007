@@ -1,3 +1,5 @@
+import type { WfRuntimeSettings } from './settings'
+
 // Time budgets for a model call, derived from the node's durable step timeout.
 //
 // The problem this exists to solve: on Cloudflare, the ONLY bound on an agent
@@ -75,7 +77,15 @@ export type ModelBudget = {
   stepMs: number
   /** One tool execution. */
   toolMs: number
+  /** Provider-level retries inside one model call. Absent → {@link MODEL_MAX_RETRIES}. */
+  maxRetries?: number
 }
+
+/** The runtime settings a budget is derived from (see `./settings`). */
+export type ModelBudgetSettings = Pick<
+  WfRuntimeSettings,
+  'stepSlackMs' | 'modelRoundTripMs' | 'toolCallMs' | 'modelMaxRetries'
+>
 
 /**
  * Derive a node's model budget from its resolved durable step timeout.
@@ -85,16 +95,20 @@ export type ModelBudget = {
  * any single round-trip may consume most of it, and a node granted a tight
  * total must not hand out sub-budgets larger than itself.
  */
-export function modelBudgetFor(stepTimeoutMs: number): ModelBudget {
+export function modelBudgetFor(
+  stepTimeoutMs: number,
+  settings?: ModelBudgetSettings,
+): ModelBudget {
   const slackMs = Math.min(
-    STEP_TIMEOUT_SLACK_MS,
+    settings?.stepSlackMs ?? STEP_TIMEOUT_SLACK_MS,
     Math.floor(stepTimeoutMs * STEP_TIMEOUT_SLACK_FRACTION),
   )
   const totalMs = Math.max(stepTimeoutMs - slackMs, MIN_TOTAL_MS)
   return {
     totalMs,
-    stepMs: Math.min(totalMs, MAX_ROUND_TRIP_MS),
-    toolMs: Math.min(totalMs, MAX_TOOL_MS),
+    stepMs: Math.min(totalMs, settings?.modelRoundTripMs ?? MAX_ROUND_TRIP_MS),
+    toolMs: Math.min(totalMs, settings?.toolCallMs ?? MAX_TOOL_MS),
+    maxRetries: settings?.modelMaxRetries ?? MODEL_MAX_RETRIES,
   }
 }
 
@@ -119,6 +133,7 @@ export function remainingBudget(
 ): ModelBudget {
   const totalMs = budget.totalMs - elapsedMs
   return {
+    ...budget,
     totalMs,
     stepMs: Math.min(budget.stepMs, totalMs),
     toolMs: Math.min(budget.toolMs, totalMs),

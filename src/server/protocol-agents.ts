@@ -5,7 +5,7 @@ import type {
   AnyAgentConfig,
   DecisionAgentConfig,
 } from '../engine/decision-agent-schema'
-import type { AgentConfig, AgentOutput } from '../engine/graph'
+import type { AgentConfig, AgentInputKind, AgentOutput } from '../engine/graph'
 import type { ModelCapabilities } from '../engine/model-catalog'
 import type { AgentNodeMeta } from '../engine/nodes/agent'
 
@@ -78,10 +78,19 @@ export type WfAgentSummary = {
   /**
    * Where the agent's messages come from (`AgentConfig.inputKind`).
    * `'conversation'` → a node pointing at it MUST bind the `conversation` input.
-   * `'task'` → it runs on its own rendered user message alone. Defaults to
-   * `'task'` when the agent is unpublished or its config is malformed.
+   * `'task'` → it runs on its own rendered user message alone.
+   * `'structured'` → it takes a typed object (`inputSchema`); each field is an
+   * input. Defaults to `'task'` when the agent is unpublished or its config is
+   * malformed.
    */
-  inputKind: 'conversation' | 'task'
+  inputKind: AgentInputKind
+  /** A structured agent's input JSON Schema; null for the other kinds. */
+  inputSchema: Record<string, unknown> | null
+  /**
+   * What a parent agent is told about this one (`AgentConfig.exposedDescription`)
+   * — the synthesized `spawn_*` tool's description. Empty when unwritten.
+   */
+  exposedDescription: string
   /**
    * The agent's newest version number, or null when it has never been
    * published. This is what a float-to-latest reference (an agent node with no

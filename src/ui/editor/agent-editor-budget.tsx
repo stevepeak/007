@@ -1,8 +1,13 @@
 import { Wallet } from 'lucide-react'
 
-import type { AgentConfig } from '../../engine'
+import {
+  DEFAULT_RUNTIME_SETTINGS,
+  type AgentConfig,
+} from '../../engine'
+import { modelBudgetFor } from '../../engine/model-budget'
 import { cn } from '../cn'
 import { useWfComponents } from '../context'
+import { useRuntimeSettings } from '../hooks-settings'
 
 import { EditorSection } from './editor-section'
 import { fmt, humanTokens, usd } from './format-tokens'
@@ -66,13 +71,16 @@ export function AgentBudgetSection({
       : null
 
   // Turns are cheap to raise and expensive to run. The node's in-process budget
-  // is ~17 min by default (a 20 min step timeout less 3 min of slack), and an
-  // agent that blows through it fails FATALLY — no retry — so the warning is
-  // about the thing that actually bites, not about the turn count itself.
-  const secondsPerTurn = Math.floor((17 * 60) / config.maxTurns)
+  // is the workspace's AI node timeout less its slack (about 17 min with the
+  // defaults), and an agent that blows through it fails FATALLY — no retry — so
+  // the warning is about the thing that actually bites, not the turn count.
+  const settings = useRuntimeSettings().data?.settings ?? DEFAULT_RUNTIME_SETTINGS
+  const budgetMs = modelBudgetFor(settings.aiNodeTimeoutMs, settings).totalMs
+  const budgetMin = Math.round(budgetMs / 60_000)
+  const secondsPerTurn = Math.floor(budgetMs / 1000 / config.maxTurns)
   const turnsWarning =
     config.maxTurns > 20
-      ? `${config.maxTurns} turns leaves about ${secondsPerTurn}s per turn against the default ~17 min node budget. Overrunning it fails the run outright with no retry — raise the node's timeout, or set a token budget below so the agent answers early instead of dying.`
+      ? `${config.maxTurns} turns leaves about ${secondsPerTurn}s per turn against the ~${budgetMin} min node budget. Overrunning it fails the run outright with no retry — raise the node's timeout, or set a token budget below so the agent answers early instead of dying.`
       : null
 
   // Every ceiling on how much work one call may do: rounds, tokens, and the room

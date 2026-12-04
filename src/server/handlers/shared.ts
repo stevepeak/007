@@ -250,6 +250,8 @@ const GENERATION_ONLY_KEYS = [
   'maxTurns',
   'output',
   'inputKind',
+  'inputSchema',
+  'exposedDescription',
   'subAgents',
 ] as const
 

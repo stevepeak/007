@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { z } from 'zod'
 
 import type { SubAgentTarget } from '../graph'
 
@@ -81,7 +82,7 @@ describe('spawnInputSchema', () => {
       displayName: 'Researcher',
       promptVariables: ['topic', 'depth'],
     }))
-    const schema = spawnInputSchema(info)
+    const schema = spawnInputSchema(info) as z.ZodType
     expect(schema.safeParse({ message: 'go', topic: 't' }).success).toBe(true)
     // `message` is required.
     expect(schema.safeParse({ topic: 't' }).success).toBe(false)
@@ -92,7 +93,7 @@ describe('spawnInputSchema', () => {
   test('workflow target: a free-form input', () => {
     const wf: SubAgentTarget = { kind: 'workflow', id: 'w', version: null }
     const [info] = synthesizeTargets([wf], () => ({ displayName: 'Pipeline' }))
-    const schema = spawnInputSchema(info)
+    const schema = spawnInputSchema(info) as z.ZodType
     expect(schema.safeParse({ input: { any: 'thing' } }).success).toBe(true)
   })
 })

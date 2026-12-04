@@ -126,6 +126,13 @@ const RULES: (ToolCategory & { match: string[] })[] = [
     match: ['insight'],
   },
   {
+    key: 'settings',
+    title: 'Settings',
+    blurb: 'Workspace timeouts, budgets and retries every new run executes under.',
+    navKey: 'settings',
+    match: ['settings'],
+  },
+  {
     key: 'platform',
     title: 'Platform',
     blurb: 'Health, the audit feed, and the prose that describes everything.',

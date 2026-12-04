@@ -3,6 +3,7 @@ import { jsonSchema, tool } from 'ai'
 
 import type { RunContext, WfSdkConfig } from '../engine/config'
 import type { WfConnectionOwner } from '../engine/connection-owner'
+import { settingsOf } from '../engine/settings'
 import type {
   ToolRegistry,
   ToolRegistryEntry,
@@ -280,5 +281,6 @@ export async function withRunConnectors<
     resolveDb,
     resolveSecret: () => secret,
     owner: config.resolveConnectionOwner?.(args.runContext),
+    timeoutMs: settingsOf(args.runContext).mcpCallTimeoutMs,
   })
 }

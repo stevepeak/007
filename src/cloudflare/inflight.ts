@@ -95,13 +95,27 @@ export function createInflightKeeper(deps: InflightKeeperDeps): InflightKeeper {
   const { storage, launch, abandon } = deps
   const logger = deps.logger ?? consoleWfLogger
   const now = deps.now ?? (() => Date.now())
-  const heartbeatMs = deps.heartbeatMs ?? INLINE_HEARTBEAT_MS
-  const maxResumes = deps.maxResumes ?? INLINE_MAX_RESUMES
+  // A run's own settings snapshot wins over the keeper's defaults, so a save on
+  // the Settings page reaches runs started after it — and only those.
+  const heartbeatFor = (params: GraphWorkflowParams): number => {
+    return (
+      params.runContext.settings?.inlineHeartbeatMs ??
+      deps.heartbeatMs ??
+      INLINE_HEARTBEAT_MS
+    )
+  }
+  const maxResumesFor = (params: GraphWorkflowParams): number => {
+    return (
+      params.runContext.settings?.inlineMaxResumes ??
+      deps.maxResumes ??
+      INLINE_MAX_RESUMES
+    )
+  }
 
   const remember = async (inflight: InflightRun): Promise<void> => {
     try {
       await storage.put(INFLIGHT_KEY, inflight)
-      await storage.setAlarm(now() + heartbeatMs)
+      await storage.setAlarm(now() + heartbeatFor(inflight.params))
     } catch (err) {
       logger.error(
         `[wf] inline run ${inflight.params.workflowRunId} could not be recorded as in flight — it will not survive a restart`,
@@ -120,11 +134,11 @@ export function createInflightKeeper(deps: InflightKeeperDeps): InflightKeeper {
       const inflight = await storage.get<InflightRun>(INFLIGHT_KEY)
       if (!inflight) return
       if (walkAlive) {
-        await storage.setAlarm(now() + heartbeatMs)
+        await storage.setAlarm(now() + heartbeatFor(inflight.params))
         return
       }
       const runId = inflight.params.workflowRunId
-      if (inflight.resumes >= maxResumes) {
+      if (inflight.resumes >= maxResumesFor(inflight.params)) {
         const message = `${INLINE_INTERRUPTED_REASON}; gave up after ${inflight.resumes} resumes`
         logger.error(`[wf] inline run ${runId} abandoned: ${message}`)
         await this.finished()

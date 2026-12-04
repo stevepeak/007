@@ -232,3 +232,43 @@ describe('agent node — conversation input kind', () => {
     ).rejects.toThrow(/conversation.*not bound/i)
   })
 })
+
+describe('agent node — structured input kind', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      query: { type: 'string' },
+      ids: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['query', 'ids'],
+    additionalProperties: false,
+  }
+
+  test('bound fields keep their types and the turn is the object as JSON', async () => {
+    const seen: { prompt: unknown } = { prompt: null }
+    await run({
+      node: botNode(undefined, {
+        query: { kind: 'literal', value: 'leases' },
+        ids: { kind: 'ref', nodeId: 'upstream', path: 'ids' },
+      }),
+      manifest: manifest({ inputKind: 'structured', inputSchema: schema }),
+      nodeOutputs: new Map<string, unknown>([['upstream', { ids: ['a', 'b'] }]]),
+      seen,
+    })
+    expect(JSON.parse(userTextFromPrompt(seen.prompt))).toEqual({
+      query: 'leases',
+      ids: ['a', 'b'],
+    })
+  })
+
+  test('an input that misses a required field fails the node', async () => {
+    const seen: { prompt: unknown } = { prompt: null }
+    await expect(
+      run({
+        node: botNode(undefined, { query: { kind: 'literal', value: 'x' } }),
+        manifest: manifest({ inputKind: 'structured', inputSchema: schema }),
+        seen,
+      }),
+    ).rejects.toThrow(/does not match its input schema/)
+  })
+})

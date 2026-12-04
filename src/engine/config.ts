@@ -28,6 +28,7 @@ import {
   referenceKindProblems,
   type ReferenceKind,
 } from './references'
+import type { WfRuntimeSettings } from './settings'
 import type { TelemetrySink } from './telemetry'
 import type { ToolRegistry } from './tool-registry'
 import type { TriggerRegistry } from './trigger-registry'
@@ -235,6 +236,14 @@ export type RunContext = {
    * default four times over. Undefined → each node's declared policy stands.
    */
   executionOverride?: NodeExecution
+  /**
+   * The workspace runtime settings this run executes under (timeouts, budgets,
+   * retries — see `./settings`), snapshotted once when the run starts so a
+   * replay or a save mid-run can't change them. Undefined for runs started
+   * before settings existed and for contexts built outside a run; readers fall
+   * back to the code defaults via `settingsOf`.
+   */
+  settings?: WfRuntimeSettings
   /**
    * Canned tool outputs keyed by tool id, consumed only under `simulate`: a read
    * tool returns `fixtures[toolId]` instead of hitting live data, making an eval

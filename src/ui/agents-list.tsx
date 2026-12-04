@@ -137,6 +137,8 @@ export function AgentsList({ className }: AgentsListProps) {
           answerReservePercent: 10,
           output: { kind: 'text' },
           inputKind: 'task',
+          inputSchema: null,
+          exposedDescription: '',
           subAgents: {
             targets: [],
             maxConcurrent: 4,

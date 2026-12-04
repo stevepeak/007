@@ -4,9 +4,10 @@ import type { NodeExecution } from '../engine/graph'
 import {
   AI_NODE_TIMEOUT_MS,
   DEFAULT_NODE_TIMEOUT_MS,
-  defaultNodeTimeoutMs,
+  isAiTimeoutKind,
   resolveNodeTimeoutMs,
 } from '../engine/node-timeout'
+import type { WfRuntimeSettings } from '../engine/settings'
 
 // Per-kind step.do retry/timeout policy defaults. LLM nodes get longer, retried
 // steps. A node's optional `execution` policy overrides these field-by-field.
@@ -36,19 +37,23 @@ export const DEFAULT_STEP_OPTS = {
   timeout: DEFAULT_NODE_TIMEOUT_MS,
 } as const
 
-// Return type is intentionally inferred (not widened to `WorkflowStepConfig`)
-// so the const defaults keep their guaranteed `retries`, which `stepOptsFor`
-// reads when layering a partial override.
-function kindDefaultOpts(kind: string) {
-  // The policy follows `defaultNodeTimeoutMs`, which reads the registry's
-  // `timeout` column: `agent` and the subgraph CONTAINERS (`workflow`,
-  // `iteration`) get the longer, retried AI policy; deterministic kinds fall
-  // through to the default. Deriving it from the same function keeps the step
-  // timeout and the in-process model budget (via `resolveStepTimeoutMs`) on one
-  // kind list, so the budget stays strictly shorter than the external kill.
-  return defaultNodeTimeoutMs(kind) === AI_NODE_TIMEOUT_MS
-    ? AI_STEP_OPTS
-    : DEFAULT_STEP_OPTS
+// The per-kind default for this run: the code defaults above, with the run's
+// settings snapshot (if any) layered on. The policy follows the registry's
+// `timeout` column: `agent` and the subgraph CONTAINERS (`workflow`,
+// `iteration`) get the longer, retried AI policy; deterministic kinds the
+// default. Same kind list as `resolveStepTimeoutMs`, so the in-process budget
+// stays strictly shorter than the external kill.
+function kindDefaultOpts(kind: string, settings?: WfRuntimeSettings) {
+  const ai = isAiTimeoutKind(kind)
+  const base = ai ? AI_STEP_OPTS : DEFAULT_STEP_OPTS
+  if (!settings) return base
+  return {
+    timeout: ai ? settings.aiNodeTimeoutMs : settings.nodeTimeoutMs,
+    retries: {
+      ...base.retries,
+      limit: ai ? settings.aiNodeRetries : settings.nodeRetries,
+    },
+  }
 }
 
 // Map a node's provider-agnostic `execution` policy onto Cloudflare's
@@ -56,11 +61,14 @@ function kindDefaultOpts(kind: string) {
 // override just a timeout or just the retry limit and inherit the rest. The
 // engine schema speaks milliseconds; `step.do` accepts a number-of-ms for both
 // `timeout` and retry `delay`, so we pass them straight through.
-export function stepOptsFor(node: {
-  kind: string
-  execution?: NodeExecution
-}): WorkflowStepConfig {
-  const base = kindDefaultOpts(node.kind)
+export function stepOptsFor(
+  node: {
+    kind: string
+    execution?: NodeExecution
+  },
+  settings?: WfRuntimeSettings,
+): WorkflowStepConfig {
+  const base = kindDefaultOpts(node.kind, settings)
   const ex = node.execution
   if (!ex || (ex.timeoutMs == null && ex.retries == null)) {
     return base
@@ -83,7 +91,12 @@ export function stepOptsFor(node: {
  * in-process model budget derives from, so the two can never disagree about how
  * long a node is allowed to run.
  *
- * Now just the engine's `resolveNodeTimeoutMs`, re-exported under the name the
- * durable dispatch already used.
+ * The engine's `resolveNodeTimeoutMs` without a run-scoped override: the
+ * durable engine deliberately never applies one (see `resolveNodeTimeoutMs`).
  */
-export const resolveStepTimeoutMs = resolveNodeTimeoutMs
+export function resolveStepTimeoutMs(
+  node: { kind: string; execution?: NodeExecution },
+  settings?: WfRuntimeSettings,
+): number {
+  return resolveNodeTimeoutMs(node, undefined, settings)
+}

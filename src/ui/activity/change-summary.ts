@@ -15,6 +15,7 @@ const KIND_NOUNS: Record<WfChangeDTO['entityKind'], string> = {
   assignment: 'assignment',
   connector: 'connector',
   connector_tool: 'connector tool',
+  setting: 'setting',
 }
 
 /** What the change did, as a verb phrase — "published", "edited". */

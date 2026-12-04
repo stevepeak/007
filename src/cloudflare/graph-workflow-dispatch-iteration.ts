@@ -127,7 +127,7 @@ async function runItemInline<TDeps, E extends GraphWorkflowEnv>(
   return await stepDo(
     step,
     `iter:${node.id}:${index}`,
-    stepOptsFor(node),
+    stepOptsFor(node, p.runContext.settings),
     async () => {
       const rc = runContextFor(p, env)
       const toolDeps = await config.buildRunDeps(rc)
@@ -142,7 +142,10 @@ async function runItemInline<TDeps, E extends GraphWorkflowEnv>(
           nodeOutputs: new Map(),
           manifest,
           sink: itemSink,
-          modelBudget: modelBudgetFor(resolveStepTimeoutMs(node)),
+          modelBudget: modelBudgetFor(
+            resolveStepTimeoutMs(node, p.runContext.settings),
+            p.runContext.settings,
+          ),
         }),
         // Record each inner node once per item. The recorder is
         // built inside this `iter:` step.do closure (a D1 binding
@@ -270,7 +273,10 @@ async function runItemAsChildInstance<TDeps, E extends GraphWorkflowEnv>(
   // surfaces as a legible timeout rather than a permanently stuck run.
   const settled = await step.waitForEvent<CalleeDoneWire>(
     `await:${node.id}:${index}`,
-    { type: eventType, timeout: resolveStepTimeoutMs(node) },
+    {
+      type: eventType,
+      timeout: resolveStepTimeoutMs(node, ctx.p.runContext.settings),
+    },
   )
 
   // A failed item is not retryable; `runIteration` decides what it does to the
