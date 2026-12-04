@@ -236,8 +236,8 @@ export function strictifyJsonSchema(schema: JsonSchema): JsonSchema {
 
 /**
  * Undo the one widening {@link strictifyJsonSchema} performs on values: a `null`
- * the model sent for a property that the ORIGINAL schema left optional becomes
- * `undefined`, so the untouched zod schema still parses it.
+ * or `""` the model sent for a property that the ORIGINAL schema left optional
+ * becomes `undefined`, so the untouched schema still parses it.
  *
  * Walks the value against the ORIGINAL (pre-strictify) schema, so a field the
  * author genuinely declared nullable keeps its `null` — only the nulls this
@@ -318,10 +318,15 @@ function walk(value: unknown, schema: JsonSchema, root: JsonSchema): unknown {
   const out: Record<string, unknown> = {}
   for (const [key, raw] of Object.entries(value)) {
     const child = properties[key]
-    if (raw === null && !required.has(key) && isSchemaObject(child)) {
+    if (
+      (raw === null || raw === '') &&
+      !required.has(key) &&
+      isSchemaObject(child)
+    ) {
       // The property was optional before strictify made it required-and-nullable.
-      // Drop the key entirely so `.optional()` and `.nullish()` both see the
-      // absence the model meant.
+      // Forced to answer it, a model fills it with `null` or `""`. Drop the key
+      // entirely so `.optional()` and `.nullish()` both see the absence the
+      // model meant.
       continue
     }
     out[key] = isSchemaObject(child) ? walk(raw, child, root) : raw
@@ -396,11 +401,15 @@ export function strictifySchema<T>(schema: FlexibleSchema<T>): Schema<T> {
       return original.then((s) => strictifyJsonSchema(s) as ProviderJsonSchema)
     },
     {
-      validate: validate
-        ? async (value) => {
-            return await validate(stripDialectNulls(value, await original))
-          }
-        : undefined,
+      // Runs even when the schema has no validator of its own: a connector
+      // tool's schema is bare JSON Schema, and without this the dialect's
+      // fillers would reach the remote server, which rejects them.
+      validate: async (value) => {
+        const cleaned = stripDialectNulls(value, await original)
+        return validate
+          ? await validate(cleaned)
+          : { success: true, value: cleaned as T }
+      },
     },
   )
 }

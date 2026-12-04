@@ -1,5 +1,6 @@
 import type { LanguageModel, ModelMessage, StepResult, ToolSet } from 'ai'
 
+import { errorMessage } from '../error-message'
 import type { StreamSink } from '../stream-sink'
 
 import {
@@ -313,11 +314,18 @@ export function createOnStepFinish(
   return (step) => {
     const toolCalls = (step.toolCalls ?? []).map((tc) => {
       const r = step.toolResults?.find((rr) => rr.toolCallId === tc.toolCallId)
+      // A failed call has no result; the AI SDK puts its error in `content`.
+      const failure = step.content?.find((part) => {
+        return part.type === 'tool-error' && part.toolCallId === tc.toolCallId
+      })
       return {
         toolCallId: tc.toolCallId,
         toolName: tc.toolName,
         input: tc.input as unknown,
         output: r && 'output' in r ? (r.output as unknown) : null,
+        ...(failure && failure.type === 'tool-error'
+          ? { error: errorMessage(failure.error) }
+          : {}),
         ...clock.toolTiming(tc.toolCallId),
       }
     })

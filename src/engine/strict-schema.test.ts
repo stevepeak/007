@@ -1,4 +1,4 @@
-import { asSchema, tool, type Tool } from 'ai'
+import { asSchema, jsonSchema, tool, type Tool } from 'ai'
 import { describe, expect, test } from 'bun:test'
 import { z } from 'zod'
 
@@ -141,6 +141,17 @@ describe('stripDialectNulls', () => {
     })
   })
 
+  test('an empty string for a formerly-optional field is dropped', () => {
+    const original = {
+      type: 'object',
+      properties: { id: { type: 'string' }, cursor: { type: 'string' } },
+      required: ['id'],
+    }
+    expect(stripDialectNulls({ id: '', cursor: '' }, original)).toEqual({
+      id: '',
+    })
+  })
+
   test('a null the author declared is kept', () => {
     const original = {
       type: 'object',
@@ -237,6 +248,37 @@ describe('strictifyToolSet', () => {
     const ok = await schema.validate!({ query: 'lease', limit: null })
     expect(ok.success).toBe(true)
     expect(ok.success && ok.value).toEqual({ query: 'lease' })
+  })
+
+  test('a bare JSON Schema tool (a connector) gets its fillers stripped too', async () => {
+    // Connector tools carry the remote server's JSON Schema and no validator of
+    // their own; the remote server rejects a `null` or `""` it never declared.
+    const tools = {
+      'mcp:law:search': tool({
+        description: 'Search laws.',
+        inputSchema: jsonSchema<Record<string, unknown>>({
+          type: 'object',
+          properties: {
+            query: { type: 'string' },
+            cursor: { type: 'string' },
+            publicationDateTo: { type: 'string' },
+            states: { type: 'array', items: { type: 'string' } },
+          },
+        }),
+        execute: () => Promise.resolve({}),
+      }),
+    }
+    const schema = asSchema(strictifyToolSet(tools)['mcp:law:search'].inputSchema)
+    const ok = await schema.validate!({
+      query: 'wage theft',
+      cursor: null,
+      publicationDateTo: '',
+      states: ['California'],
+    })
+    expect(ok.success && ok.value).toEqual({
+      query: 'wage theft',
+      states: ['California'],
+    })
   })
 
   test('a tool with no input schema is passed through untouched', () => {

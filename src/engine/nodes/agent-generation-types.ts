@@ -127,6 +127,8 @@ export type AgentNodeMeta = {
           toolName: string
           input: unknown
           output: unknown
+          /** Why the call failed — set only on a failed call. */
+          error?: string
         } & AgentToolCallTiming
       >
       usage?: { inputTokens?: number; outputTokens?: number }

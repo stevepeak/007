@@ -302,6 +302,41 @@ describe('createOnStepFinish — tracing', () => {
     ])
   })
 
+  test("records a failed call's error text", () => {
+    const state = createLoopState()
+    const onStepFinish = createOnStepFinish({
+      state,
+      modelId: 'm',
+      maxTurns: 5,
+      streamReasoning: false,
+      streamToolCalls: false,
+    })
+    onStepFinish(
+      finishedStep({
+        toolCalls: [{ toolCallId: 'a', toolName: 'search', input: { q: null } }],
+        toolResults: [],
+        content: [
+          {
+            type: 'tool-error',
+            toolCallId: 'a',
+            toolName: 'search',
+            input: { q: null },
+            error: new Error('q: Expected string, received null'),
+          },
+        ],
+      } as unknown as Partial<StepResult<ToolSet>>),
+    )
+    expect(state.stepTraces[0].toolCalls).toEqual([
+      {
+        toolCallId: 'a',
+        toolName: 'search',
+        input: { q: null },
+        output: null,
+        error: 'q: Expected string, received null',
+      },
+    ])
+  })
+
   test('tracks occupancy as the LAST turn and growth as the LARGEST jump', () => {
     const state = createLoopState()
     const onStepFinish = createOnStepFinish({
