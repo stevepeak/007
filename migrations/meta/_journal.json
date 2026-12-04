@@ -330,6 +330,13 @@
       "when": 1796053124818,
       "tag": "0046_tense_mephisto",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796419080297,
+      "tag": "0047_breezy_genesis",
+      "breakpoints": true
     }
   ]
 }
