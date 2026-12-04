@@ -53,7 +53,7 @@
   "dependencies": {
     "@autoform/core": "^4.0.0",
     "@autoform/react": "^5.0.0",
-    "@cfworker/json-schema": "^4.1.7",
+    "@cfworker/json-schema": "^4.1.8",
     "@cloudflare/puppeteer": "2.0.1",
     "@dagrejs/dagre": "^3.1.4",
     "@hookform/resolvers": "^7.0.10",
@@ -68,13 +68,13 @@
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
     "@xyflow/react": "^13.0.3",
-    "ai": "^7.0.187",
+    "ai": "^7.1.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "highlight.js": "~11.12.0",
-    "jsonata": "^2.3.0",
+    "jsonata": "^2.3.1",
     "lowlight": "^3.3.0",
-    "lucide-react": "^1.86.0",
+    "lucide-react": "^1.87.0",
     "react-hook-form": "^7.92.0",
     "react-is": "^19.3.1",
     "recharts": "^3.11.3",
@@ -91,7 +91,7 @@
     }
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261201.1",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@dexaai/config": "^0.0.10",
     "@ocavue/eslint-config": "^4.26.0",
     "@types/bun": "^1.4.5",
@@ -105,6 +105,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.171.0"
   }
 }
