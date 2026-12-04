@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ne } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ne, sql } from 'drizzle-orm'
 
 import { consoleWfLogger, type WfLogger } from '../../engine/logger'
 import { RUN_STATE_LEVEL } from '../../engine/stream-sink'
@@ -21,8 +21,8 @@ export type WfRunLogRow = {
   ts: number
 }
 
-// D1 caps bound parameters (~100) per statement; each log row binds 8, so flush
-// in batches well under that. Text is left intact (a single reasoning blob is
+// D1 caps bound parameters (~100) per statement; each log row binds 9 (its id
+// included — `created_at` is a SQL default), so flush in batches well under that. Text is left intact (a single reasoning blob is
 // well under the ~100 KB statement ceiling).
 const MAX_LOG_ROWS_PER_INSERT = 10
 
@@ -156,14 +156,44 @@ export async function upsertNodeLogs(
     rows: { ordinal: number | string; entry: WfRunLogRow }[]
   },
 ): Promise<void> {
-  for (const row of input.rows) {
-    await appendRunLog(db, {
-      runId: input.runId,
-      nodeId: input.nodeId,
-      ordinal: row.ordinal,
-      entry: row.entry,
+  const { runId, nodeId } = input
+  // Keyed by id, last write wins: one multi-row upsert can't touch the same
+  // row twice, so a repeated slot must collapse before it reaches SQL.
+  const byId = new Map<string, typeof wfRunLog.$inferInsert>()
+  for (const { ordinal, entry } of input.rows) {
+    const id = liveLogId(runId, nodeId, ordinal)
+    byId.set(id, {
+      id,
+      runId,
+      nodeId: entry.nodeId ?? nodeId,
+      nodeKind: entry.nodeKind ?? null,
+      sequence: entry.sequence ?? null,
+      level: entry.level,
+      message: entry.message,
+      meta: entry.meta ?? null,
+      ts: entry.ts,
     })
   }
+  const rows = [...byId.values()]
+  // One statement per chunk, not per row: an iteration's feed is a line per
+  // item, and a row-at-a-time loop here was an N+1 on every `record:` step.
+  for (let i = 0; i < rows.length; i += MAX_LOG_ROWS_PER_INSERT) {
+    await db
+      .insert(wfRunLog)
+      .values(rows.slice(i, i + MAX_LOG_ROWS_PER_INSERT))
+      .onConflictDoUpdate({ target: wfRunLog.id, set: UPSERT_FROM_EXCLUDED })
+  }
+}
+
+// The conflict path reads the incoming row (`excluded`), so it binds nothing
+// and a chunk stays at 9 parameters per row. Mirrors `appendRunLog`'s set.
+const UPSERT_FROM_EXCLUDED = {
+  nodeKind: sql`excluded.node_kind`,
+  sequence: sql`excluded.sequence`,
+  level: sql`excluded.level`,
+  message: sql`excluded.message`,
+  meta: sql`excluded.meta`,
+  ts: sql`excluded.ts`,
 }
 
 /**

@@ -149,6 +149,24 @@ describe('live run-log appends', () => {
     ])
   })
 
+  test('a feed wider than one insert chunk upserts whole, and replays in place', async () => {
+    // 25 lines spans three chunks; the rows are written in batches, not one
+    // statement per line, and a replay must still land on the same slots.
+    const body = Array.from({ length: 25 }, (_, i) => {
+      return entry('progress', `Processing item ${i + 1} of 25`, 10 + i)
+    })
+    await selfSteppingPass(db, body)
+    await selfSteppingPass(
+      db,
+      body.map((e) => ({ ...e, message: `${e.message} ✓` })),
+    )
+
+    const { rows: logs } = await getRunLogs(db, RUN)
+    expect(logs).toHaveLength(25)
+    expect(logs[0]?.message).toBe('Processing item 1 of 25 ✓')
+    expect(logs[24]?.message).toBe('Processing item 25 of 25 ✓')
+  })
+
   test('the terminal rewrite supersedes whatever the live path wrote', async () => {
     await attempt(db, [
       entry('info', '→ model', 10),
