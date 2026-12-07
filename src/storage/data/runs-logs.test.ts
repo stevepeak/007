@@ -90,6 +90,66 @@ describe('createLiveLogWriter', () => {
   })
 })
 
+describe('createLiveLogWriter with a window', () => {
+  function counting(db: WfDb): { db: WfDb; inserts: () => number } {
+    let n = 0
+    const proxied = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'insert') n++
+        return Reflect.get(target, prop, receiver) as unknown
+      },
+    })
+    return { db: proxied, inserts: () => n }
+  }
+
+  const tick = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  test('lines spread across ticks within the window share one statement', async () => {
+    // The Sentry N+1: parallel tool calls each log "finished in …" as they
+    // resolve, milliseconds apart — separate microtasks, so the default window
+    // wrote one statement per line.
+    const db = freshDb()
+    const c = counting(db)
+    const writer = createLiveLogWriter(c.db, { windowMs: 50 })
+    const appends: Promise<void>[] = []
+    for (let i = 0; i < 5; i++) {
+      appends.push(
+        writer.append({
+          runId: RUN,
+          nodeId: NODE,
+          ordinal: i,
+          entry: entry('tool', `search ${i} finished`, 10 + i),
+        }),
+      )
+      await tick(2)
+    }
+    await Promise.all(appends)
+    expect(c.inserts()).toBe(1)
+    const { rows } = await getRunLogs(db, RUN)
+    expect(rows).toHaveLength(5)
+  })
+
+  test('flush writes a held batch now instead of waiting out the window', async () => {
+    const db = freshDb()
+    const c = counting(db)
+    const writer = createLiveLogWriter(c.db, { windowMs: 60_000 })
+    void writer.append({
+      runId: RUN,
+      nodeId: NODE,
+      ordinal: 0,
+      entry: entry('info', 'held', 10),
+    })
+    expect(c.inserts()).toBe(0)
+    await writer.flush()
+    expect(c.inserts()).toBe(1)
+    const { rows } = await getRunLogs(db, RUN)
+    expect(rows.map((r) => r.message)).toEqual(['held'])
+    // Nothing pending: a second flush is a no-op, not an empty insert.
+    await writer.flush()
+    expect(c.inserts()).toBe(1)
+  })
+})
+
 describe('live run-log appends', () => {
   let db: WfDb
 

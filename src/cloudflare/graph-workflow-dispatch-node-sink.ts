@@ -25,6 +25,16 @@ import type { RunCtx } from './graph-workflow-dispatch-run-ctx'
 // else is written once.
 
 /**
+ * How long the live writer holds a line so its neighbours can share one write.
+ * Wide enough to catch a fan of parallel tool calls finishing (they resolve
+ * tens of ms apart), and far below the run viewer's 1.5s poll, so the feed
+ * still looks live. `run:` nodes flush before their step settles; for an
+ * iteration or workflow call a late batch upserts the same slots `record:`
+ * writes, so it can't duplicate anything.
+ */
+const LIVE_LOG_WINDOW_MS = 250
+
+/**
  * A node's live feed writer: persist each entry, buffer it, forward it up.
  *
  * `nextOrdinal` is called once per entry, before it is buffered, and owns the
@@ -41,9 +51,12 @@ export function createNodeSink<TDeps, E extends GraphWorkflowEnv>(
   seq: number,
   bodyLogs: RunLogEntry[],
   nextOrdinal: () => number,
-): StreamSink {
-  const writer = createLiveLogWriter(createWfDb(ctx.env.WF_DB))
+): StreamSink & { flush: () => Promise<void> } {
+  const writer = createLiveLogWriter(createWfDb(ctx.env.WF_DB), {
+    windowMs: LIVE_LOG_WINDOW_MS,
+  })
   return {
+    flush: writer.flush,
     log: (entry) => {
       const e = stampEntry({ node, seq, entry })
       const ordinal = nextOrdinal()

@@ -206,33 +206,76 @@ async function upsertLiveRows(db: WfDb, input: LiveLogRow[]): Promise<void> {
 }
 
 /**
- * {@link appendRunLog}, coalesced: every entry appended in the same synchronous
- * stretch lands in ONE multi-row upsert, written on the next microtask.
+ * {@link appendRunLog}, coalesced: every entry appended within one window lands
+ * in ONE multi-row upsert.
  *
  * An agent emits in bursts — its reasoning, the progress mirror of it, the
  * turn boundary, a line per parallel tool call — and one statement per line was
- * an N+1 on every agent node. A microtask (not a timer) is the window on
- * purpose: the feed still advances as the work does, and nothing is held back
- * long enough to land after the node's terminal `record:` rewrite.
+ * an N+1 on every agent node.
+ *
+ * The window is a microtask by default: only a synchronous burst coalesces, and
+ * nothing is ever held back. That is not enough for the lines that arrive
+ * *spread out* — seven parallel tool calls each log "finished in …" as they
+ * resolve, tens of milliseconds apart, and each of those is its own microtask
+ * (Sentry WEB-2Y..31). `windowMs` widens the window to a timer so those land
+ * together too. A caller that sets it MUST `flush()` before anything rewrites
+ * the same node's feed (the `record:` step), or a held batch could land after
+ * the rewrite and stack a second copy beside it.
  *
  * `append` resolves once its batch is written and rejects with that batch's
- * error, so callers keep `appendRunLog`'s best-effort contract.
+ * error, so callers keep `appendRunLog`'s best-effort contract. `flush` writes
+ * whatever is held now, waits for every batch still in flight, and never throws.
  */
-export function createLiveLogWriter(db: WfDb): {
+export function createLiveLogWriter(
+  db: WfDb,
+  opts: { windowMs?: number } = {},
+): {
   append: (input: LiveLogInput) => Promise<void>
+  flush: () => Promise<void>
 } {
+  const windowMs = opts.windowMs ?? 0
   let pending: LiveLogRow[] = []
   let batch: Promise<void> | null = null
+  // Closes the open window early — set only while a timed window is open.
+  let release: (() => void) | null = null
+  const inFlight = new Set<Promise<void>>()
+
+  const openBatch = (): Promise<void> => {
+    const wait =
+      windowMs > 0
+        ? new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, windowMs)
+            release = () => {
+              clearTimeout(timer)
+              resolve()
+            }
+          })
+        : Promise.resolve()
+    const written = wait.then(() => {
+      const rows = pending
+      pending = []
+      batch = null
+      release = null
+      return upsertLiveRows(db, rows)
+    })
+    inFlight.add(written)
+    written
+      .finally(() => inFlight.delete(written))
+      .catch(() => {
+        // Surfaced to whoever awaited `append`; this is only the bookkeeping.
+      })
+    return written
+  }
+
   return {
     append: (input) => {
       pending.push(liveRowOf(input))
-      batch ??= Promise.resolve().then(() => {
-        const rows = pending
-        pending = []
-        batch = null
-        return upsertLiveRows(db, rows)
-      })
+      batch ??= openBatch()
       return batch
+    },
+    flush: async () => {
+      release?.()
+      await Promise.allSettled(inFlight)
     },
   }
 }

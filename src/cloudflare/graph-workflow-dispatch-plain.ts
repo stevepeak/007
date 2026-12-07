@@ -215,6 +215,10 @@ export async function dispatchPlain<TDeps, E extends GraphWorkflowEnv>(
           )
         },
       )
+    }).finally(() => {
+      // The live writer holds lines for a short window; land them before this
+      // step settles, so none can arrive after `record:` rewrites the feed.
+      return nodeSink.flush()
     })
     // Last thing before the value crosses the durable boundary: anything too big
     // to journal is written out and replaced by a pointer. Inside the closure on
