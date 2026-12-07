@@ -149,7 +149,7 @@ describe('the SQL read and agentUsage classify identically', () => {
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.length).toBeLessThanOrEqual(expected)
     const total = rows.reduce(
-      (n, r) => n + Number(r.inputTokens) + Number(r.outputTokens),
+      (n, r) => n + r.inputTokens + r.outputTokens,
       0,
     )
     // 100+20 from the real generation and 5+5 from the unnamed model, plus
@@ -243,7 +243,7 @@ describe('selectRunUsage', () => {
 
     const rows = await selectRunUsage(db, ['run-1', 'run-2'])
 
-    const byRun = new Map(rows.map((r) => [r.runId, Number(r.inputTokens)]))
+    const byRun = new Map(rows.map((r) => [r.runId, r.inputTokens]))
     expect(byRun.get('run-1')).toBe(10)
     expect(byRun.get('run-2')).toBe(70)
   })

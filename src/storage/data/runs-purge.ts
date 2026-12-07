@@ -58,7 +58,7 @@ async function countRows(
     .select({ n: sql<number>`count(*)` })
     .from(table)
     .where(where)
-  return Number(rows[0]?.n ?? 0)
+  return (rows[0]?.n ?? 0)
 }
 
 /**
@@ -78,7 +78,7 @@ export async function deleteAllRuns(db: WfDb): Promise<DeleteAllRunsResult> {
     .select({ n: sql<number>`count(*)` })
     .from(wfFeedback)
     .where(isNotNull(wfFeedback.runId))
-  const feedbackUnlinked = Number(linkedFeedback[0]?.n ?? 0)
+  const feedbackUnlinked = (linkedFeedback[0]?.n ?? 0)
 
   // Children first, then the runs. Statements are sequential (not Promise.all)
   // so a mid-way failure can't leave the parent rows gone but their trace

@@ -160,7 +160,7 @@ export async function listWorkflowsWithStats(
       latestVersionNumber: version?.versionNumber ?? null,
       updatedAt: updatedAt || null,
       lastRunAt: secondsToMs(run?.lastRunAt),
-      runCount: Number(run?.runCount ?? 0),
+      runCount: (run?.runCount ?? 0),
       agents,
       triggerKind: triggerKindByWf.get(w.id) ?? null,
     }

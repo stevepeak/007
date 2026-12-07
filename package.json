@@ -9,10 +9,10 @@
     "type": "git",
     "url": "git+https://github.com/stevepeak/007.git"
   },
-  "main": "src/index.ts",
   "sideEffects": [
     "**/*.css"
   ],
+  "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./analytics": "./src/analytics/index.ts",
@@ -24,9 +24,9 @@
     "./cloudflare/runtime": "./src/cloudflare/runtime.ts",
     "./cloudflare/vectorize": "./src/cloudflare/vectorize.ts",
     "./documents": "./src/documents/index.ts",
-    "./references": "./src/engine/references.ts",
     "./engine": "./src/engine/index.ts",
     "./eval": "./src/eval/index.ts",
+    "./references": "./src/engine/references.ts",
     "./server": "./src/server/index.ts",
     "./storage": "./src/storage/index.ts",
     "./storage/schema": "./src/storage/schema.ts",

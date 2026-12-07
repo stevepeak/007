@@ -194,7 +194,7 @@ export class SpawnManager {
    * in-flight spawns. Returns the settled results plus any still-running ones.
    */
   async join(spawnIds?: string[]): Promise<JoinResult> {
-    for (;;) {
+    while (true) {
       // Capture the wakeup BEFORE inspecting state so a settle that races the
       // checks can't be lost (it resolves the captured promise).
       const wait = this.settle.promise

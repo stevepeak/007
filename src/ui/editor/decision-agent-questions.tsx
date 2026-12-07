@@ -428,7 +428,7 @@ function QuestionCard({
             <Row
               key={i}
               align="start"
-              label={question.type === 'scale' ? `${i}` : '·'}
+              label={question.type === 'scale' ? String(i) : '·'}
             >
               <div className="flex items-center gap-1">
                 <input

@@ -117,9 +117,9 @@ export async function countChildRuns(
   for (const r of rows) {
     if (!r.parentRunId) continue
     out.set(r.parentRunId, {
-      total: Number(r.total ?? 0),
-      settled: Number(r.settled ?? 0),
-      failed: Number(r.failed ?? 0),
+      total: (r.total ?? 0),
+      settled: (r.settled ?? 0),
+      failed: (r.failed ?? 0),
     })
   }
   return out

@@ -153,8 +153,8 @@ export function foldUsage(
   let hasAgentMs = false
   let agentVersion: number | null = null
   for (const r of rows) {
-    const input = Number(r.inputTokens ?? 0)
-    const output = Number(r.outputTokens ?? 0)
+    const input = (r.inputTokens ?? 0)
+    const output = (r.outputTokens ?? 0)
     tokens += input + output
     hasTokens = true
     if (r.model != null) models.add(r.model)
@@ -165,7 +165,7 @@ export function foldUsage(
       hasCost = true
     }
     if (r.agentMs != null) {
-      agentMs += Math.max(0, Number(r.agentMs))
+      agentMs += Math.max(0, r.agentMs)
       hasAgentMs = true
     }
     agentVersion ??= r.agentVersion

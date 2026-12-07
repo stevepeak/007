@@ -1,8 +1,8 @@
 import { MockLanguageModelV3 } from 'ai/test'
 import { describe, expect, test } from 'bun:test'
 
-import { createChatDecider } from './decision-chat'
 import { resolveVerdicts, type DecisionQuestion } from './decision'
+import { createChatDecider } from './decision-chat'
 import { mockFinish, mockUsage } from './model-test-helpers'
 
 // This file is the proof that `decision.ts` describes a CONTRACT rather than one

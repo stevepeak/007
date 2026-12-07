@@ -412,7 +412,7 @@ export async function listAgentCalls(
   const groups = candidates
     .flatMap((c) => {
       const run = runById.get(c.runId)
-      return run ? [{ ...c, ...run }] : []
+      return run ? { ...c, ...run } : []
     })
     .sort((a, b) => {
       const byRun = b.runCreatedAt.getTime() - a.runCreatedAt.getTime()

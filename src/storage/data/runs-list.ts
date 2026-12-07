@@ -214,7 +214,7 @@ export async function listRuns(db: WfDb, input: ListRunsFilter) {
       tree: trees.get(r.id) ?? null,
       children: childCounts.get(r.id) ?? null,
     })),
-    total: Number(totalRow[0]?.count ?? 0),
+    total: (totalRow[0]?.count ?? 0),
     limit,
     offset,
   }

@@ -261,7 +261,7 @@ export function parseDecisionAgentConfig(
 ): DecisionAgentConfig {
   if (config && typeof config === 'object' && !Array.isArray(config)) {
     const sent = config as Record<string, unknown>
-    const generationKeys = GENERATION_ONLY_KEYS.filter((k) => k in sent)
+    const generationKeys = GENERATION_ONLY_KEYS.filter((k) => Object.hasOwn(sent, k))
     if (generationKeys.length > 0) {
       throw new BadRequestError(
         `This is a decision agent, but the config carries ${generationKeys.join(', ')} — that is a generation agent's shape. A decision config is { modelId, questions, verdicts, rules }.`,

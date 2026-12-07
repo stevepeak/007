@@ -190,8 +190,7 @@ export function applyDecisionRules(
 ): DecisionRollup {
   const byId = new Map(questions.map((q) => [q.id, q]))
   for (const [index, rule] of rules.entries()) {
-    const holds = rule.conditions.every((condition) =>
-      conditionHolds(condition, answers[condition.questionId], byId.get(condition.questionId)),
+    const holds = rule.conditions.every((condition) => { return conditionHolds(condition, answers[condition.questionId], byId.get(condition.questionId)) },
     )
     if (!holds) continue
     const trace = rule.conditions

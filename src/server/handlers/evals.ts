@@ -310,7 +310,7 @@ export function buildEvalHandlers<TDeps>(
   return {
     listEvalSets: async (c) => {
       const rows = await listEvalSets(c.db, c.params)
-      return rows.map((r) => evalSetSummary(r, Number(r.rowCount)))
+      return rows.map((r) => evalSetSummary(r, r.rowCount))
     },
 
     getEvalSet: async (c) => {

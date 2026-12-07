@@ -2,14 +2,14 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { ModelCapabilities, ModelOption } from '../../engine/config'
-import { cn } from '../cn'
-import { BrandMark, CapabilityBadges, inferModelBrand } from '../evals/shared'
-import { useModels, useProviders } from '../hooks'
 import {
   REQUIREMENT_REASON,
   unmetRequirements,
   unmetRequirementsReason,
 } from '../../engine/model-capabilities'
+import { cn } from '../cn'
+import { BrandMark, CapabilityBadges, inferModelBrand } from '../evals/shared'
+import { useModels, useProviders } from '../hooks'
 import { PricePerMTok } from '../models-list-shared'
 import { Popover } from '../popover'
 

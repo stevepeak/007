@@ -77,7 +77,7 @@ export async function runEvalSweep(
     return {
       // A restarted sweep skips whatever already has a verdict.
       pending: loaded.cells.flatMap((cell, index) => {
-        return settled.has(evalCellKey(cell)) ? [] : [index]
+        return settled.has(evalCellKey(cell)) ? [] : index
       }),
       concurrency: loaded.concurrency,
       timeoutMs: loaded.timeoutMs,

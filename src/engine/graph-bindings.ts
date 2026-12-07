@@ -52,8 +52,7 @@ export function nodeRefs(node: WorkflowNode): NodeRef[] {
     case 'switch':
       return [
         ...singleRef('source', node.config.source),
-        ...node.config.cases.flatMap((c) =>
-          singleRef(`case '${c.label ?? c.key}'`, c.value),
+        ...node.config.cases.flatMap((c) => { return singleRef(`case '${c.label ?? c.key}'`, c.value) },
         ),
       ]
     case 'workflow':
@@ -99,8 +98,7 @@ export function stripNodeRefsTo(
   node: WorkflowNode,
   removed: ReadonlySet<string>,
 ): WorkflowNode {
-  const isGone = (b: ArgBinding | undefined) =>
-    b?.kind === 'ref' && removed.has(b.nodeId)
+  const isGone = (b: ArgBinding | undefined) => { return b?.kind === 'ref' && removed.has(b.nodeId) }
   const keep = (b: ArgBinding | undefined) => (isGone(b) ? undefined : b)
   const keepRecord = <T extends Record<string, ArgBinding> | undefined>(
     record: T,
@@ -149,10 +147,9 @@ export function stripNodeRefsTo(
         config: {
           ...node.config,
           source: isGone(node.config.source) ? undefined : node.config.source,
-          cases: node.config.cases.map((c) =>
-            isGone(c.value)
+          cases: node.config.cases.map((c) => { return isGone(c.value)
               ? { ...c, value: { kind: 'literal', value: '' } }
-              : c,
+              : c },
           ),
         },
       }

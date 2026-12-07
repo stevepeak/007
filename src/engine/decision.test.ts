@@ -205,22 +205,20 @@ describe('resolveVerdicts', () => {
     // Silently skipping it would leave a routing read of `undefined`, and
     // `undefined >= 0.5` is false — the node would route "no" with total
     // confidence having been told nothing.
-    expect(() =>
-      resolveVerdicts([boolQ, catQ], [
+    expect(() => { return resolveVerdicts([boolQ, catQ], [
         { id: 'urgent', type: 'boolean', probability: 0.9 },
-      ]),
+      ]) },
     ).toThrow("did not answer question 'team'")
   })
 
   test('throws when an answer type does not match the question', () => {
-    expect(() =>
-      resolveVerdicts([boolQ], [
+    expect(() => { return resolveVerdicts([boolQ], [
         {
           id: 'urgent',
           type: 'category',
           distribution: [{ key: 'a', probability: 1 }],
         },
-      ]),
+      ]) },
     ).toThrow("asked as 'boolean' but answered as 'category'")
   })
 })

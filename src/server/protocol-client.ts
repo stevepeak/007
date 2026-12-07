@@ -33,11 +33,6 @@ import type {
 } from './protocol-agents'
 import type { WfChangeDTO, WfChangeListInput } from './protocol-changes'
 import type {
-  WfRuntimeSettingsDTO,
-  WfRuntimeSettingsUpdateInput,
-  WfRuntimeSettingsUpdateResult,
-} from './protocol-settings'
-import type {
   ConnectorCapability,
   ConnectorDetail,
   ConnectorRefreshResult,
@@ -75,6 +70,11 @@ import type {
   WfRunStatusDTO,
   WfRunSummary,
 } from './protocol-runs'
+import type {
+  WfRuntimeSettingsDTO,
+  WfRuntimeSettingsUpdateInput,
+  WfRuntimeSettingsUpdateResult,
+} from './protocol-settings'
 import type {
   ReferenceKindOption,
   ToolContextField,

@@ -27,7 +27,7 @@ type PaletteItem = {
 const PALETTE: PaletteItem[] = WF_NODE_KINDS.flatMap((kind) => {
   const { label, icon, palette } = NODE_KIND_REGISTRY[kind]
   return palette
-    ? [{ kind, label, icon, category: palette.category, description: palette.description }]
+    ? { kind, label, icon, category: palette.category, description: palette.description }
     : []
 })
 

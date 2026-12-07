@@ -11,15 +11,14 @@ import { mockFinish, mockUsage } from './model-test-helpers'
 
 function baseConfig(): WfSdkConfig<unknown> {
   return {
-    getModel: () =>
-      new MockLanguageModelV3({
+    getModel: () => { return new MockLanguageModelV3({
         doGenerate: async () => ({
           content: [{ type: 'text' as const, text: '{"answers":[]}' }],
           finishReason: mockFinish('stop'),
           usage: mockUsage(1, 1),
           warnings: [],
         }),
-      }),
+      }) },
     listModels: () => [
       { id: 'p:good', label: 'Good', providerId: 'p' },
       {
@@ -43,11 +42,10 @@ describe('decision hooks', () => {
     // A factory with no catalog is a node the author can't configure; a catalog
     // with no factory is a dropdown that resolves to nothing at run time. Both
     // are worse than the feature being off.
-    expect(() =>
-      defineWfConfig({
+    expect(() => { return defineWfConfig({
         ...baseConfig(),
         getDecider: () => () => Promise.resolve({ answers: [] }),
-      }),
+      }) },
     ).toThrow('decision support needs all of')
   })
 
@@ -60,14 +58,13 @@ describe('decision hooks', () => {
   test('refuses the toggle alongside a real provider rather than ignoring it', () => {
     // Silently preferring `getDecider` would leave an author believing they had
     // enabled emulation and wondering why nothing says so.
-    expect(() =>
-      defineWfConfig({
+    expect(() => { return defineWfConfig({
         ...baseConfig(),
         decisionsViaChatModels: true,
         getDecider: () => () => Promise.resolve({ answers: [] }),
         listDecisionModels: () => [],
         listDecisionProviders: () => [],
-      }),
+      }) },
     ).toThrow('a real decision provider always wins')
   })
 })

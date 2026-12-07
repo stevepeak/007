@@ -311,8 +311,7 @@ describe('applyDecisionRules', () => {
   test('no matching rule and no fallback throws rather than returning null', () => {
     // Every consumer downstream is written against a total value, so this is
     // loud rather than a verdict of `undefined`.
-    expect(() =>
-      applyDecisionRules(
+    expect(() => { return applyDecisionRules(
         [
           {
             id: 'r1',
@@ -322,7 +321,7 @@ describe('applyDecisionRules', () => {
         ],
         { is_urgent: booleanVerdict(0.1) },
         [question({ threshold: 0.7 })],
-      ),
+      ) },
     ).toThrow(/fallback/)
   })
 })
@@ -332,8 +331,7 @@ describe('runDecisionAgent', () => {
     const result = await runDecisionAgent({
       config: config(),
       state: 'Customer is furious about a duplicate charge.',
-      getDecider: () =>
-        stubDecider([{ id: 'is_urgent', type: 'boolean', probability: 0.9 }]),
+      getDecider: () => { return stubDecider([{ id: 'is_urgent', type: 'boolean', probability: 0.9 }]) },
     })
     expect(result.verdict).toBe('escalate')
     expect(result.answers.is_urgent.type).toBe('boolean')
@@ -353,11 +351,10 @@ describe('runDecisionAgent', () => {
         verdicts: ['auto_reply'],
       }),
       state: 'x',
-      getDecider: () =>
-        stubDecider([
+      getDecider: () => { return stubDecider([
           { id: 'lenient', type: 'boolean', probability: 0.5 },
           { id: 'strict', type: 'boolean', probability: 0.5 },
-        ]),
+        ]) },
     })
     const lenient = result.answers.lenient
     const strict = result.answers.strict
@@ -487,8 +484,7 @@ describe('decisionAgentConfigSchema', () => {
   })
 
   test('rejects a rollup whose last rule can fail to match', () => {
-    expect(() =>
-      decisionAgentConfigSchema.parse({
+    expect(() => { return decisionAgentConfigSchema.parse({
         modelId: 'm',
         questions: [question({ prompt: 'ok' })],
         verdicts: ['escalate'],
@@ -499,7 +495,7 @@ describe('decisionAgentConfigSchema', () => {
             conditions: [{ questionId: 'is_urgent', op: 'is', yes: true }],
           },
         ],
-      }),
+      }) },
     ).toThrow(/fallback/)
   })
 })

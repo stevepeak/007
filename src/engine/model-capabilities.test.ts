@@ -6,7 +6,6 @@ import {
   type AgentConfig,
 } from './agent-config-schema'
 import type { ModelOption } from './config'
-
 import {
   mergeModelRequirements,
   REQUIREMENT_REASON,

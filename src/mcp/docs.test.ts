@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import type { z } from 'zod'
 
 import { WF_NODE_KINDS } from '../engine/graph-kinds'
-import { WF_RUNTIME_SETTING_DEFS } from '../engine/settings'
 import {
   agentConfigSchema,
   nodeExecutionSchema,
@@ -10,6 +9,7 @@ import {
   workflowEdgeSchema,
   workflowNodeSchema,
 } from '../engine/graph-schema'
+import { WF_RUNTIME_SETTING_DEFS } from '../engine/settings'
 
 import { allTools } from './catalog'
 import { readTopicSources } from './docs/read-sources'

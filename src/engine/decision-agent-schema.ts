@@ -309,7 +309,7 @@ export function decisionAgentConfigIssues(config: {
   if (config.rules.length === 0) {
     issues.push('Add at least one rule — an unconditional fallback, at minimum.')
   }
-  config.rules.forEach((rule, index) => {
+  for (const [index, rule] of config.rules.entries()) {
     const where = `Rule ${index + 1}`
     if (!verdicts.has(rule.verdict)) {
       issues.push(
@@ -365,7 +365,7 @@ export function decisionAgentConfigIssues(config: {
         }
       }
     }
-  })
+  }
 
   return issues
 }
@@ -385,7 +385,7 @@ export const decisionAgentConfigSchema = decisionAgentConfigObjectSchema
   .superRefine((config, ctx) => {
     const verdicts = new Set(config.verdicts)
     const questions = new Map(config.questions.map((q) => [q.id, q]))
-    config.rules.forEach((rule, index) => {
+    for (const [index, rule] of config.rules.entries()) {
       if (config.verdicts.length > 0 && !verdicts.has(rule.verdict)) {
         ctx.addIssue({
           code: 'custom',
@@ -393,7 +393,7 @@ export const decisionAgentConfigSchema = decisionAgentConfigObjectSchema
           message: `Rule ${index + 1} names the verdict '${rule.verdict}', which is not in the declared set.`,
         })
       }
-      rule.conditions.forEach((condition, ci) => {
+      for (const [ci, condition] of rule.conditions.entries()) {
         if (!questions.has(condition.questionId)) {
           ctx.addIssue({
             code: 'custom',
@@ -401,8 +401,8 @@ export const decisionAgentConfigSchema = decisionAgentConfigObjectSchema
             message: `Rule ${index + 1} reads a question called '${condition.questionId}', which this agent does not ask.`,
           })
         }
-      })
-    })
+      }
+    }
     // A rollup whose last rule can fail to match would make `verdict` nullable,
     // and every consumer — a Switch enumerating cases, an eval expectation, the
     // playground — would need a "no verdict" branch. Requiring the fallback is

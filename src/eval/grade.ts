@@ -422,7 +422,7 @@ function judgeState(args: {
   // JSON escaping makes the serialized size larger than the raw text, by an
   // amount that depends on the text. Shrink the budget until the result fits.
   let budget = maxChars - skeleton - TRIM_MARKER_CHARS * toolCalls.length
-  for (;;) {
+  while (true) {
     const cap = fairShare({ lengths: texts.map((t) => t.length), budget })
     const trimmed = {
       ...state,

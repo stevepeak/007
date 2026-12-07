@@ -32,8 +32,8 @@ import {
 } from '../storage/data/connectors'
 
 import { McpUnauthorizedError } from './client'
-import { connectorFetch } from './fetch'
 import { decryptSecret, encryptSecret, fromBase64Url } from './crypto'
+import { connectorFetch } from './fetch'
 
 // The OAuth half of a connector: discovery, registration, the authorization
 // round trip, and keeping the resulting token alive.
@@ -260,7 +260,7 @@ export async function beginAuthorization(input: {
     expiresAt: new Date(Date.now() + AUTH_ATTEMPT_TTL_MS),
   })
 
-  return { authorizationUrl: authorizationUrl.toString() }
+  return { authorizationUrl: authorizationUrl.href }
 }
 
 /**

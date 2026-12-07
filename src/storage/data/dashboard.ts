@@ -313,7 +313,7 @@ export function foldRunVolume(
       key: r.workflowId,
       label: r.workflowName,
       ordinal: r.ordinal,
-      value: Number(r.runs),
+      value: r.runs,
     })),
     MAX_RUN_SERIES,
   )
@@ -321,13 +321,13 @@ export function foldRunVolume(
   let total = 0
   let failed = 0
   for (const r of rows) {
-    total += Number(r.runs)
-    failed += Number(r.failed)
+    total += r.runs
+    failed += r.failed
     addToBucket({
       points: failedPoints,
       window,
       ordinal: r.ordinal,
-      value: Number(r.failed),
+      value: r.failed,
     })
   }
   return { total, failed, series, failedPoints, source }
@@ -410,8 +410,8 @@ export function foldCostRows(
   const catalogUsd = (r: CostRow) => {
     if (r.costUsdAtRun != null || !r.model) return null
     return tokenCostUsd(
-      Number(r.inputTokens) || 0,
-      Number(r.outputTokens) || 0,
+      r.inputTokens || 0,
+      r.outputTokens || 0,
       priceMap.get(r.model),
     )
   }
@@ -419,8 +419,8 @@ export function foldCostRows(
     rows,
     window,
     spendOf: (r) => {
-      const input = Number(r.inputTokens) || 0
-      const output = Number(r.outputTokens) || 0
+      const input = r.inputTokens || 0
+      const output = r.outputTokens || 0
       const tokens = input + output
       const usd = r.costUsdAtRun ?? catalogUsd(r)
       return {
@@ -510,9 +510,9 @@ export function foldFeedback(
   let unacknowledged = 0
   let unacknowledgedDown = 0
   for (const r of queue) {
-    if (Number(r.acknowledged) === 1) continue
-    unacknowledged += Number(r.count)
-    if (r.rating === 'down') unacknowledgedDown += Number(r.count)
+    if (r.acknowledged === 1) continue
+    unacknowledged += r.count
+    if (r.rating === 'down') unacknowledgedDown += r.count
   }
 
   const upPoints = zeros(window.buckets.length)
@@ -520,7 +520,7 @@ export function foldFeedback(
   let up = 0
   let down = 0
   for (const r of trend) {
-    const count = Number(r.count)
+    const count = r.count
     const points = r.rating === 'down' ? downPoints : upPoints
     if (r.rating === 'down') down += count
     else up += count
@@ -768,7 +768,7 @@ export async function loadDashboard(
 
   return {
     ...window,
-    runs: { ...runs, inFlight: Number(inFlightRows[0]?.count ?? 0) },
+    runs: { ...runs, inFlight: (inFlightRows[0]?.count ?? 0) },
     cost,
     feedback: foldFeedback(queueRows, trendRows, window),
     steps,
