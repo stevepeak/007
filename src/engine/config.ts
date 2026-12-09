@@ -278,7 +278,8 @@ export type RunContext = {
    * Eval override — swaps the whole agent `config` (an unsaved draft) and/or the
    * `modelId` / system prompt (the matrix axes) on EVERY agent node for this
    * run. Set only by the eval runner, whose target is always the single-agent
-   * eval wrapper, so "every agent node" is exactly the one node under test.
+   * eval wrapper, so "every agent node" is exactly the one node under test. A
+   * workflow that agent delegates to runs without it (`runWorkflowTarget`).
    * Applied at point-of-use in the agent node (after the frozen `manifest` is
    * read), so it never rewrites `wf_run.manifest` — the override is recorded on
    * `wf_eval_result`, not the run's frozen config. Any field left undefined

@@ -101,7 +101,7 @@ Both seed a `decision_judge` question from the run (never from its answer). Rewr
 - `models` — sweep the target across these model ids (composite `provider:model`, from `list_models`). Each is checked against the target's needs (tools, structured output, reasoning, web search); one that can't run it is refused up front.
 - `prompts: [{ label, body }]` — alternate system prompts; the saved prompt is always included as a baseline column. Requires `models`. Not available for decision agents (their questions are the prompt).
 - `attempts` / `attemptsByModel` — best-of-N per model, to see variance. Requires `models`.
-- `draftAgentId` — grade the agent's **unsaved draft** instead of its published version (every named Goal must target that agent). The draft config is frozen into the run's plan. If the draft is identical to the published version, the reply says so.
+- `draftAgentId` — grade the agent's **unsaved draft** instead of its published version (every named Goal must target that agent). The draft config is frozen into the run's plan. Only that agent runs as the draft: a workflow it delegates to runs its own published agents. If the draft is identical to the published version, the reply says so.
 - `decisionJudgeModelId` — the run's judge: the decision model behind every judge check. A check cannot name its own model, so one report has one judge. Omitted, it is the first calibrated decision model, and the reply's `launched.judge` says which. Frozen only when the Samples carry a judge check. Keep it fixed across runs you will compare.
 - `concurrency` — 1, 2, 4 or 8 in flight (default 2). This is the rate the sweep hits the provider.
 

@@ -2,7 +2,12 @@ import { MockLanguageModelV3 } from 'ai/test'
 import { describe, expect, test } from 'bun:test'
 
 import { makeAgentConfig } from '../agent-test-helpers'
-import type { AgentConfig, SubAgentsConfig, WfRunManifestEntry } from '../graph'
+import {
+  workflowGraphSchema,
+  type AgentConfig,
+  type SubAgentsConfig,
+  type WfRunManifestEntry,
+} from '../graph'
 import { mockFinish, mockUsage } from '../model-test-helpers'
 import type { RunNodeContext } from '../run-node'
 import { createMemoryRunRecorder } from '../run-recorder'
@@ -287,4 +292,98 @@ describe('sub-agent delegation — end to end', () => {
       expect(sink.logs.filter((l) => l.level === 'thinking')).toHaveLength(1)
     },
   )
+})
+
+describe('sub-agent delegation — workflow targets', () => {
+  // An eval of a draft agent sets `agentOverride` for the agent under test. A
+  // workflow it delegates to must run its own agents, not the draft: a
+  // conversation draft applied to an inner task agent fails it for lack of a
+  // bound conversation.
+  test('the eval agentOverride does not reach agents inside the delegated workflow', async () => {
+    const childGraph = workflowGraphSchema.parse({
+      version: 1,
+      nodes: [
+        {
+          id: 'ct',
+          kind: 'trigger',
+          label: 'Start',
+          position: { x: 0, y: 0 },
+          config: { triggerKind: 'manual' },
+        },
+        {
+          id: 'reader',
+          kind: 'agent',
+          label: 'Reader',
+          position: { x: 200, y: 0 },
+          config: { agentId: 'reader' },
+        },
+        {
+          id: 'co',
+          kind: 'output',
+          label: 'Out',
+          position: { x: 400, y: 0 },
+          config: { source: { kind: 'ref', nodeId: 'reader', path: '' } },
+        },
+      ],
+      edges: [
+        { id: 'e1', source: 'ct', target: 'reader', condition: null },
+        { id: 'e2', source: 'reader', target: 'co', condition: null },
+      ],
+    })
+    const subAgents: SubAgentsConfig = {
+      targets: [{ kind: 'workflow', id: 'child', version: null }],
+      maxConcurrent: 1,
+      maxSpawns: 1,
+      allowStopSignal: false,
+    }
+    const manifest: WfRunManifestEntry[] = [
+      agentEntry('p', 'Primary', baseConfig({ subAgents })),
+      agentEntry('reader', 'Reader', baseConfig({ prompt: 'READER task.' })),
+      {
+        kind: 'workflow',
+        id: 'child',
+        versionId: 'child-v1',
+        versionNumber: 1,
+        name: 'Child',
+        graph: childGraph,
+      },
+    ]
+    const getModel = () => { return new MockLanguageModelV3({
+        doGenerate: async (options) => ({
+          content: [
+            {
+              type: 'text' as const,
+              text: systemMarker(options).includes('READER')
+                ? 'read it'
+                : 'draft ran',
+            },
+          ],
+          finishReason: mockFinish('stop'),
+          usage: mockUsage(1, 1),
+          warnings: [],
+        }),
+      }) }
+    const { ctx } = makeCtx(getModel, manifest)
+    ctx.agentOverride = {
+      config: baseConfig({
+        prompt: 'DRAFT conversation agent.',
+        inputKind: 'conversation',
+        subAgents,
+      }),
+    }
+
+    const tools = synthesizeDelegationTools(subAgents, {
+      ctx,
+      primaryNodeId: 'p',
+      streamReasoning: false,
+      streamToolCalls: false,
+    })
+    await call(tools.spawn_child, { input: { q: 'law' } })
+    const res = (await call(tools.await_subagents, {})) as JoinResult
+
+    expect(res.completed.map((c) => [c.status, c.error])).toEqual([
+      ['completed', undefined],
+    ])
+    expect(res.completed[0]?.output).toEqual({ text: 'read it' })
+  })
 })

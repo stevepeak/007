@@ -228,10 +228,14 @@ async function runWorkflowTarget<TDeps>(
   const obj = (input ?? {}) as Record<string, unknown>
   const triggerInput = 'input' in obj ? obj.input : obj
   // Fresh output cache; record inner nodes as children of the primary node.
+  // The eval `agentOverride` targets the one agent under test, never the
+  // agents inside a workflow it delegates to: carried across, it would swap
+  // every inner agent node's config for the draft's.
   const childCtx: RunNodeContext<TDeps> = {
     ...ctx,
     nodeOutputs: new Map(),
     subStepRecorder: undefined,
+    agentOverride: undefined,
   }
   const record = ctx.subStepRecorder
     ? {
