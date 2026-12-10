@@ -124,3 +124,49 @@ describe('createExtractTextTool', () => {
     expect(entry.sideEffect).toBe('read')
   })
 })
+
+describe('OCR failure', () => {
+  const build = (markdown: string) => {
+    return createExtractTextTool<null>({
+      getBucket: () => {
+        return {
+          get: async () => ({ arrayBuffer: async () => new ArrayBuffer(4) }),
+        } as unknown as R2Bucket
+      },
+      getAI: () => {
+        return {
+          toMarkdown: async () => [{ name: 'a.pdf', data: markdown }],
+        } as unknown as Ai
+      },
+      // A browser that can't launch, so the OCR fallback throws.
+      getBrowser: () => {
+        return {
+          fetch: () => Promise.reject(new Error('browser unavailable')),
+        } as unknown as Fetcher
+      },
+    }).build(null) as (args: unknown) => Promise<{ text: string }>
+  }
+
+  test('fails the call when the text layer is too thin to use', async () => {
+    const run = build('## Contents\n### Page 1\n\n### Page 2\n')
+    let error: unknown
+    try {
+      await run({ source: 'a.pdf', mimeType: 'application/pdf', filename: 'a.pdf' })
+    } catch (err) {
+      error = err
+    }
+    expect(String(error)).toContain('no usable text layer and OCR failed')
+  })
+
+  test('a forced OCR falls back to a usable text layer', async () => {
+    const body = 'This agreement is made between the parties named below. '
+    const run = build(`## Contents\n### Page 1\n${body}\n### Page 2\n${body}\n`)
+    const out = await run({
+      source: 'a.pdf',
+      mimeType: 'application/pdf',
+      filename: 'a.pdf',
+      forceOcr: true,
+    })
+    expect(out.text).toContain('This agreement is made')
+  })
+})

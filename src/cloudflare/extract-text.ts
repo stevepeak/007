@@ -373,7 +373,17 @@ export function createExtractTextTool<TDeps>(
               })
             }
           } catch (err) {
-            // OCR is best-effort — fall back to the toMarkdown output.
+            // When the text layer is too thin to stand on, OCR was the only
+            // route to the document's content: returning the near-empty
+            // toMarkdown output would read downstream as a blank document, so
+            // the call fails instead. A forced OCR over a usable text layer
+            // falls back to that text.
+            if (looksLikeScannedPdf(markdown)) {
+              throw new Error(
+                `extract_text: the PDF has no usable text layer and OCR failed: ${errorMessage(err)}`,
+                { cause: err },
+              )
+            }
             return await finalize({
               text: markdown,
               mode: 'markdown',
