@@ -161,7 +161,34 @@ export async function executeTransformNode(
     }
   }
 
-  return { output: result }
+  return { output: toPlainJson(result) }
+}
+
+/**
+ * Re-mints a JSONata result as plain JSON before it leaves the node.
+ *
+ * JSONata (2.1+) builds every object it constructs with `Object.create(null)`.
+ * Those prototype-less objects break BOTH engines, each in its own way:
+ *
+ *   • durable — Cloudflare Workflows serializes a `step.do` result through the
+ *     RPC serializer, which refuses a null-prototype object anywhere in the
+ *     value: `DataCloneError: Could not serialize object of type "Object"`.
+ *     (`structuredClone` accepts them, so a Node test cannot see this.)
+ *   • inline — the step recorder hands the value to drizzle's `is()`, which
+ *     reads `Object.getPrototypeOf(value).constructor` and throws on `null`.
+ *
+ * A JSON round-trip yields ordinary objects at every depth, and also strips
+ * JSONata's own sequence markers off arrays. It drops `undefined` members,
+ * which is what any step result would lose on the wire anyway. A wholly
+ * undefined result (an expression that matched nothing) stays undefined — it is
+ * the node's "no output", not a value to stringify.
+ */
+function toPlainJson(value: unknown): unknown {
+  if (value === undefined) return undefined
+  const json = JSON.stringify(value)
+  // A bare function (an expression evaluating to a lambda) stringifies to
+  // undefined; it has no JSON form, so it is no output either.
+  return json === undefined ? undefined : JSON.parse(json)
 }
 
 // JSONata rejects with plain objects (`{ code, position, token, message }`), not

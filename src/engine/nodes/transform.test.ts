@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { is, Table } from 'drizzle-orm'
 
 import type { TransformNode } from '../graph'
 
@@ -212,5 +213,54 @@ describe('executeTransformNode', () => {
       rehydrate: async (v) => (v === 'blob://x' ? 'the real value' : v),
     })
     expect(r.output).toBe('the real value!')
+  })
+
+  // NEW-414. JSONata builds objects with `Object.create(null)`, and a
+  // prototype-less object broke both engines: the durable `step.do` serializer
+  // refused it (`Could not serialize object of type "Object"`) and the inline
+  // recorder's drizzle `is()` read `.constructor` off a null prototype. The node
+  // must hand back plain JSON at every depth, nested arrays included.
+  test('an object result comes back as plain JSON at every depth', async () => {
+    const r = await executeTransformNode({
+      node: node({ expression: '{"a": {"b": [{"c": 1}]}}' }),
+      input: {},
+      nodeOutputs: new Map(),
+    })
+    expect(r.output).toEqual({ a: { b: [{ c: 1 }] } })
+
+    const nonPlain: string[] = []
+    const walk = (v: unknown, path: string): void => {
+      if (Array.isArray(v)) {
+        if (Object.getPrototypeOf(v) !== Array.prototype) nonPlain.push(path)
+        for (const [i, x] of v.entries()) walk(x, `${path}[${i}]`)
+      } else if (v !== null && typeof v === 'object') {
+        if (Object.getPrototypeOf(v) !== Object.prototype) nonPlain.push(path)
+        for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`)
+      }
+    }
+    walk(r.output, '$')
+    expect(nonPlain).toEqual([])
+
+    // The inline engine's exact failure, reproduced directly.
+    expect(() => is(r.output, Table)).not.toThrow()
+  })
+
+  test('$merge results are plain too', async () => {
+    const r = await executeTransformNode({
+      node: node({ expression: '$merge([{"a": 1}, {"b": 2}])' }),
+      input: {},
+      nodeOutputs: new Map(),
+    })
+    expect(r.output).toEqual({ a: 1, b: 2 })
+    expect(Object.getPrototypeOf(r.output)).toBe(Object.prototype)
+  })
+
+  test('an expression that matches nothing still has no output', async () => {
+    const r = await executeTransformNode({
+      node: node({ expression: '$.missing' }),
+      input: {},
+      nodeOutputs: new Map(),
+    })
+    expect(r.output).toBeUndefined()
   })
 })

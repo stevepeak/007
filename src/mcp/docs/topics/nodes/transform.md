@@ -70,6 +70,7 @@ $join($.(role & ": " & $join(parts[type="text"].text, "")), "\n")
 - **Errors fail the node:** a syntax error (with position), an evaluation error, or a shape mismatch. Refs in `source`/`inputs` to nodes with no output also throw.
 - **Guards:** recursion deeper than 200 frames is stopped; evaluation is capped at 2 seconds where the runtime clock allows (a tail-recursive infinite loop may instead run until the platform kills the step).
 - Blob-spilled upstream values are read back before evaluation.
+- **The result is plain JSON.** It is round-tripped through JSON before it leaves the node, so objects, nested lists and `$merge` results are ordinary values both engines can record. Members whose value is `undefined` are dropped, and a result that is itself undefined (or a bare function) means no output.
 - `informUser`: `off` or `static`. Timeout: 60 seconds default.
 
 ```json
