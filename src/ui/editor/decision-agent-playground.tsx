@@ -12,6 +12,7 @@ import type { DecisionPreviewResult } from '../../server/protocol'
 import { cn } from '../cn'
 import { parseLooseJson } from '../code/json'
 import { useWfClient, useWfComponents } from '../context'
+import { KeyPoolSelect } from '../key-pool-select'
 
 // The decision playground: one state in, one verdict out.
 //
@@ -38,6 +39,7 @@ export function DecisionPlaygroundPanel({
   const [result, setResult] = useState<DecisionPreviewResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
+  const [keyPoolId, setKeyPoolId] = useState<string | undefined>(undefined)
 
   const variableNames = decisionAgentInputVariables(config)
   // The server refuses these too; saying so here keeps the button honest.
@@ -49,7 +51,12 @@ export function DecisionPlaygroundPanel({
     setError(null)
     try {
       setResult(
-        await client.runDecisionPreview({ config, state: subject, variables }),
+        await client.runDecisionPreview({
+          config,
+          state: subject,
+          variables,
+          keyPoolId,
+        }),
       )
     } catch (e: unknown) {
       setResult(null)
@@ -95,6 +102,13 @@ export function DecisionPlaygroundPanel({
       {typeof subject === 'string' ? null : (
         <p className="text-[11px] text-neutral-500">Sent as JSON.</p>
       )}
+
+      <KeyPoolSelect
+        value={keyPoolId}
+        onChange={setKeyPoolId}
+        disabled={running}
+        inheritLabel="API keys: this agent's pool (or the default)"
+      />
 
       {variableNames.map((name) => (
         <div key={name} className="flex items-center gap-2">

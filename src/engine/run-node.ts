@@ -1,5 +1,6 @@
 import { rehydrateBlobRefs } from './blob-ref'
 import {
+  keyPoolForCall,
   runFlagsOf,
   type BlobRefResolver,
   type DeciderFactory,
@@ -161,7 +162,15 @@ export function buildRunNodeContext<TDeps>(args: {
     // no decision provider — which is what makes a decision agent cleanly
     // unrunnable rather than half-present.
     getDecider: getDecider
-      ? (modelId) => getDecider(modelId, runContext)
+      ? (modelId, opts) => {
+          return getDecider(modelId, {
+            ...runContext,
+            keyPool: keyPoolForCall({
+              runContext,
+              agentKeyPoolId: opts?.keyPoolId,
+            }),
+          })
+        }
       : undefined,
     toolRegistry: config.toolRegistry,
     referenceKinds: config.referenceKinds ?? [],

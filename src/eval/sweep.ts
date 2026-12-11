@@ -134,6 +134,7 @@ export async function runEvalSweep(
           attempt: cell.attempt,
           decisionJudgeModelId: current.decisionJudgeModelId,
           config: current.configOverride,
+          keyPoolId: current.keyPoolId,
         })
         return { kind: 'settled', outcome: 'ok' }
       } catch (err) {
@@ -151,6 +152,7 @@ export async function runEvalSweep(
         modelId: cell.modelId,
         promptBody: cell.promptBody,
         config: current.configOverride,
+        keyPoolId: current.keyPoolId,
         sweepEvent: eventType,
       })
       return { kind: 'run', wfRunId, eventType }

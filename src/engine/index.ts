@@ -28,6 +28,7 @@ export {
   workflowNodeSchema,
   DEFAULT_WF_ENGINE,
   resolveGraphEngine,
+  resolveGraphKeyPoolId,
   resolveGraphTriggerKind,
   WF_ENGINES,
   wfEngineSchema,
@@ -187,6 +188,19 @@ export {
   type WfRuntimeSettings,
   type WfRuntimeSettingsPatch,
 } from './settings'
+export {
+  EMPTY_KEY_POOLS,
+  KEY_POOL_ID_PATTERN,
+  keyPoolIdSchema,
+  resolveKeyPool,
+  resolveKeyPools,
+  wfKeyPoolSchema,
+  wfKeyPoolsSchema,
+  type ResolvedKeyPool,
+  type WfCredential,
+  type WfKeyPool,
+  type WfKeyPools,
+} from './key-pools'
 export { nodeSpanLabel } from './node-label'
 // The node-kind registry — one descriptor per kind (label, icon name, timeout
 // class, palette copy) plus the matching seed table. Adding a kind is an entry
@@ -339,6 +353,7 @@ export {
 export {
   consoleWfLogger,
   defineWfConfig,
+  keyPoolForCall,
   resolveWfLogger,
   type AgentUsageRef,
   type BlobRefResolver,

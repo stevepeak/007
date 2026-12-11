@@ -1,3 +1,4 @@
+import type { WfCredential, WfKeyPools } from '../engine/key-pools'
 import type {
   WfRuntimeSettingIssue,
   WfRuntimeSettingKey,
@@ -38,4 +39,25 @@ export type WfRuntimeSettingsUpdateResult = WfRuntimeSettingsDTO & {
   changed: WfRuntimeSettingKey[]
   /** True when nothing was written (a dry run, or no change). */
   dryRun: boolean
+}
+
+// ── API key pools (`engine/key-pools`) ───────────────────────────────────────
+
+export type WfKeyPoolsDTO = {
+  keyPools: WfKeyPools
+  /**
+   * The credential labels the host can serve requests with. Null when the
+   * host wires no `listCredentials`, which means key pools are off.
+   */
+  credentials: WfCredential[] | null
+  /** Epoch millis of the last save; null when nothing was ever saved. */
+  updatedAt: number | null
+  updatedByUserId: string | null
+}
+
+export type WfKeyPoolsUpdateInput = {
+  /** The whole pools document; it replaces what is stored. */
+  keyPools: WfKeyPools
+  /** Validate and report without saving. */
+  dryRun?: boolean
 }

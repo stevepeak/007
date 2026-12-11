@@ -18,6 +18,7 @@ import {
 } from '../../engine'
 import { cn } from '../cn'
 import { useWfComponents } from '../context'
+import { KeyPoolSelect, useKeyPoolsEnabled } from '../key-pool-select'
 
 import { AgentBudgetSection } from './agent-editor-budget'
 import { AgentInputEditor } from './agent-input-editor'
@@ -74,6 +75,7 @@ export function AgentConfigPanel({
   registerSetUserPrompt: (set: (body: string) => void) => void
 }) {
   const { Checkbox, Select } = useWfComponents()
+  const keyPoolsOn = useKeyPoolsEnabled()
   const {
     aiTools,
     selectedModel,
@@ -161,6 +163,26 @@ export function AgentConfigPanel({
           // that changed a model).
           requirements={agentModelRequirements(config)}
         />
+        {keyPoolsOn ? (
+          <div className="mt-3 space-y-1">
+            <label
+              htmlFor="wf-agent-key-pool"
+              className="text-xs font-medium text-neutral-700"
+            >
+              API key pool
+            </label>
+            <KeyPoolSelect
+              id="wf-agent-key-pool"
+              value={config.keyPoolId}
+              onChange={(keyPoolId) => patch({ keyPoolId })}
+              inheritLabel="The workflow's pool (or the default)"
+            />
+            <p className="text-xs text-neutral-500">
+              Set one to use these keys wherever this agent runs, whatever
+              its workflow names.
+            </p>
+          </div>
+        ) : null}
       </EditorSection>
 
       {/* System Prompt */}

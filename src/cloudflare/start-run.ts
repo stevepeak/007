@@ -1,5 +1,8 @@
 import { runFlagsOf } from '../engine/config'
-import { resolveGraphEngine } from '../engine/graph-engine'
+import {
+  resolveGraphEngine,
+  resolveGraphKeyPoolId,
+} from '../engine/graph-engine'
 import type {
   StartGraphRunInput,
   StartGraphRunResult,
@@ -9,6 +12,7 @@ import { createWfDb } from '../storage/client'
 import {
   createRun,
   getVersionGraph,
+  loadKeyPools,
   loadRuntimeSettings,
 } from '../storage/data'
 
@@ -60,19 +64,20 @@ export async function startGraphRun(
   // graph here costs one extra D1 read on the start path — unavoidable, since
   // the choice is *which host to hand the run to* and so has to be made before
   // either host has loaded anything.
-  let engine = input.engine
-  if (!engine) {
-    const version = await getVersionGraph(db, input.workflowVersionId)
-    if (!version) {
-      throw new Error(`Workflow version ${input.workflowVersionId} not found.`)
-    }
-    engine = resolveGraphEngine(version.graph)
+  //
+  // The same read gives the workflow's key pool, so it is made even when the
+  // engine was given.
+  const version = await getVersionGraph(db, input.workflowVersionId)
+  if (!version) {
+    throw new Error(`Workflow version ${input.workflowVersionId} not found.`)
   }
+  const engine = input.engine ?? resolveGraphEngine(version.graph)
 
   // Snapshotted once, here: every node of this run (and every child it spawns,
   // which inherits the run context) executes under these values, however the
   // settings change while it runs.
   const settings = await loadRuntimeSettings(db)
+  const keyPools = await loadKeyPools(db)
 
   const traceId = newTraceId()
   const workflowRunId = await createRun(db, {
@@ -105,6 +110,8 @@ export async function startGraphRun(
       ...runFlagsOf({ runContext: input }),
       executionOverride: input.executionOverride,
       settings,
+      keyPools,
+      keyPoolId: resolveGraphKeyPoolId(version.graph),
       traceId,
     },
     resumeFromRunId: input.resumeFromRunId,

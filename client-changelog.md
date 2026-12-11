@@ -15,6 +15,33 @@ without you and is still probably wrong to skip.
 
 ---
 
+## 2026-12-11 — API key pools
+
+A **key pool** is a named list of the host's credential labels, stored as the
+`keyPools` workspace setting (Settings page, `get_key_pools` /
+`update_key_pools`). A workflow (trigger `config.keyPoolId`) and an agent
+(`config.keyPoolId`, generation or decision) can name one; an eval launch and
+the playground can pick one per run. Each model call resolves its pool (run
+pick → agent → workflow → default) and the host's `getModel` / `getDecider`
+receive it as `ctx.keyPool: { id, credentials }`.
+
+**Action:** none required; with no `listCredentials` hook pools are off and
+`ctx.keyPool` is always undefined. To turn them on:
+
+- implement `WfSdkConfig.listCredentials(ctx)` returning `{ label, providerId,
+  hint? }[]` (never the secret);
+- in `getModel` / `getDecider`, choose a credential from `ctx.keyPool?.credentials`
+  and fall back to your default key when it is undefined;
+- in a `runAgentPreview` handler hook, forward the new `keyPools` and
+  `keyPoolOverride` inputs to `executeAgentPreview`;
+- in a `startEvalRun` handler hook, pass the new `keyPoolOverride` input to
+  `startGraphRun`.
+
+`DeciderFactory` now takes an optional second argument `{ keyPoolId }`; a
+custom decider factory that ignores extra arguments is unaffected.
+
+---
+
 ## 2026-11-23 — Scheduled catalog refresh
 
 `refreshAllCatalogs({ config, db, env })` is exported from

@@ -1,7 +1,8 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-// Workspace-wide settings, one row per settings document. Today there is one,
-// `runtime` (timeouts, budgets, retries — see `engine/settings`).
+// Workspace-wide settings, one row per settings document: `runtime` (timeouts,
+// budgets, retries — see `engine/settings`) and `keyPools` (API key pools —
+// see `engine/key-pools`, which stores the whole document, not overrides).
 //
 // `value` holds only the OVERRIDES — keys whose value differs from the code
 // default — so a default changed in code still reaches every setting nobody

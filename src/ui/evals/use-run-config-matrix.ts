@@ -146,6 +146,8 @@ export function useRunConfigMatrix({
   const decidersQuery = useDecisionModels()
   const defaultJudgeId = defaultDecisionJudge(decidersQuery.data ?? [])?.id ?? ''
   const [judgePick, setJudgePick] = useState('')
+  // An explicit key pool for every cell; unset uses the agent's own.
+  const [keyPoolId, setKeyPoolId] = useState<string | undefined>(undefined)
   const decisionJudgeModelId = judgePick || defaultJudgeId
   const needsJudge = judgeNeed.needed
   const judgesReady =
@@ -248,6 +250,7 @@ export function useRunConfigMatrix({
         concurrency,
         configOverride: draftConfig,
         decisionJudgeModelId: needsJudge ? decisionJudgeModelId : undefined,
+        keyPoolId,
       },
       {
         onSuccess: ({ evalRunId }) => {
@@ -268,6 +271,7 @@ export function useRunConfigMatrix({
     draftConfig,
     needsJudge,
     decisionJudgeModelId,
+    keyPoolId,
     onClose,
     onLaunched,
   ])
@@ -295,6 +299,9 @@ export function useRunConfigMatrix({
     needsJudge,
     decisionJudgeModelId,
     setDecisionJudgeModelId: setJudgePick,
+    // key pool
+    keyPoolId,
+    setKeyPoolId,
     // flow
     step,
     setStep,

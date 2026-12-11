@@ -130,7 +130,7 @@ const RULES: (ToolCategory & { match: string[] })[] = [
     title: 'Settings',
     blurb: 'Workspace timeouts, budgets and retries every new run executes under.',
     navKey: 'settings',
-    match: ['settings'],
+    match: ['settings', 'key_pools'],
   },
   {
     key: 'platform',

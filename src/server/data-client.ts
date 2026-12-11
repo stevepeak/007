@@ -187,5 +187,7 @@ export function createWfDataClient(call: WfDataTransport): WfDataClient {
     // Settings.
     getRuntimeSettings: bind('getRuntimeSettings'),
     updateRuntimeSettings: bind('updateRuntimeSettings'),
+    getKeyPools: bind('getKeyPools'),
+    updateKeyPools: bind('updateKeyPools'),
   }
 }

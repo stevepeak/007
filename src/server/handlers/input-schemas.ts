@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { WF_AGENT_KINDS } from '../../engine/agent-kind'
+import { wfKeyPoolsSchema } from '../../engine/key-pools'
 import {
   WF_RUNTIME_SETTING_DEFS,
   wfRuntimeSettingsPatchSchema,
@@ -374,6 +375,7 @@ export const wfInputSchemas = {
       .optional(),
     decisionJudgeModelId: z.string().optional(),
     mode: z.enum(['run', 'decision']).optional(),
+    keyPoolId: z.string().optional(),
     concurrency: z.number().optional(),
     timeoutMs: z.number().optional(),
   }),
@@ -393,6 +395,7 @@ export const wfInputSchemas = {
     promptBody: z.string().optional(),
     // The unsaved-draft override — a whole AgentConfig, parsed by the runner.
     config: PASSED_THROUGH.optional(),
+    keyPoolId: z.string().optional(),
     sweepEvent: z.string().optional(),
   }),
   runDecisionEvalCell: z.object({
@@ -404,6 +407,7 @@ export const wfInputSchemas = {
     // The unsaved-draft override — a whole DecisionAgentConfig, parsed by the
     // handler against the target agent's kind.
     config: PASSED_THROUGH.optional(),
+    keyPoolId: z.string().optional(),
   }),
   // `check` is parsed by the handler against the check vocabulary; `output`
   // is any JSON value.
@@ -501,6 +505,11 @@ export const wfInputSchemas = {
     reset: z
       .array(z.enum(WF_RUNTIME_SETTING_DEFS.map((d) => d.key) as [WfRuntimeSettingKey, ...WfRuntimeSettingKey[]]))
       .optional(),
+    dryRun: z.boolean().optional(),
+  }),
+  getKeyPools: NO_INPUT,
+  updateKeyPools: z.object({
+    keyPools: wfKeyPoolsSchema,
     dryRun: z.boolean().optional(),
   }),
 } satisfies Record<keyof WfDataClient, z.ZodType>

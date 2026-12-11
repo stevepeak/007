@@ -74,6 +74,8 @@ import type {
   WfRuntimeSettingsDTO,
   WfRuntimeSettingsUpdateInput,
   WfRuntimeSettingsUpdateResult,
+  WfKeyPoolsDTO,
+  WfKeyPoolsUpdateInput,
 } from './protocol-settings'
 import type {
   ReferenceKindOption,
@@ -645,6 +647,8 @@ export interface WfDataClient {
      * published version the run manifest resolves (the normal path).
      */
     config?: AnyAgentConfig
+    /** The sweep's key pool, from its plan. See `EvalPlan.keyPoolId`. */
+    keyPoolId?: string
     /** Event the run sends its sweep when it settles. See `EvalSweepNotice`. */
     sweepEvent?: string
   }): Promise<{ wfRunId: string }>
@@ -673,6 +677,8 @@ export interface WfDataClient {
     decisionJudgeModelId?: string
     /** Grade this decision config instead of the published version (a draft). */
     config?: AnyAgentConfig
+    /** The sweep's key pool, from its plan. See `EvalPlan.keyPoolId`. */
+    keyPoolId?: string
   }): Promise<WfEvalResultDTO>
   /**
    * Ask one judge check about an answer, with no run and nothing stored — the
@@ -814,6 +820,15 @@ export interface WfDataClient {
   updateRuntimeSettings(
     input: WfRuntimeSettingsUpdateInput,
   ): Promise<WfRuntimeSettingsUpdateResult>
+
+  // API key pools — which host credentials serve each model call. See
+  // `engine/key-pools`.
+  getKeyPools(): Promise<WfKeyPoolsDTO>
+  /**
+   * Replace the pools. Rejected when the document is invalid or a pool names a
+   * credential the host doesn't have. Applies to runs started afterwards.
+   */
+  updateKeyPools(input: WfKeyPoolsUpdateInput): Promise<WfKeyPoolsDTO>
 }
 
 // The RPC envelope. One POST route, dispatched on `method`.

@@ -22,6 +22,7 @@ import { buildEvalHandlers } from './handlers/evals'
 import { buildFeedbackHandlers } from './handlers/feedback'
 import { wfInputSchemas } from './handlers/input-schemas'
 import { buildInsightHandlers } from './handlers/insights'
+import { buildKeyPoolHandlers } from './handlers/key-pools'
 import { buildModelHandlers } from './handlers/models'
 import { buildRunHandlers } from './handlers/runs'
 import { buildSettingsHandlers } from './handlers/settings'
@@ -73,6 +74,7 @@ function buildHandlers<TDeps>(
     ...buildInsightHandlers(),
     ...buildConnectorHandlers(opts),
     ...buildSettingsHandlers(),
+    ...buildKeyPoolHandlers(opts),
     // Here rather than with the eval handlers because it builds the sweep through
     // a client over this same method table.
     launchEvalSweep: async (c) => {

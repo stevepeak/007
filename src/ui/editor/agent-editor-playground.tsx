@@ -27,6 +27,7 @@ import { cn } from '../cn'
 import { highlightCode } from '../code/highlight'
 import { formatRelative, formatTimestamp } from '../cost'
 import { useModels, useToolContextFields, useTools } from '../hooks'
+import { KeyPoolSelect } from '../key-pool-select'
 import { ContextField } from '../tool-context-field'
 import { Tooltip } from '../tooltip'
 
@@ -100,6 +101,13 @@ export function PlaygroundPanel({
             sub-agent calls is always simulated.
           </p>
         ) : null}
+
+        <KeyPoolSelect
+          value={pg.keyPoolId}
+          onChange={pg.setKeyPoolId}
+          disabled={pg.pending}
+          inheritLabel="API keys: this agent's pool (or the default)"
+        />
 
         <PlaygroundContext
           fields={pg.neededContext}

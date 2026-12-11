@@ -1,9 +1,9 @@
+import type { DeciderFactory } from './config'
 import {
   buildProviderQuestion,
   chunkQuestions,
   resolveVerdicts,
   verdictReasoning,
-  type Decider,
   type DecisionAnswer,
   type DecisionQuestion,
   type DecisionUsage,
@@ -58,7 +58,7 @@ export type RunDecisionAgentInput = {
   /** The shared context every question is judged against. Any JSON value. */
   state: unknown
   /** Resolves `config.modelId` to a decider. `WfSdkConfig.getDecider`, bound. */
-  getDecider: (modelId: string) => Decider
+  getDecider: DeciderFactory
   /**
    * Values for `${name}` tokens in the question prompts and yes/no definitions.
    * The same bag shape a generation agent's prompts interpolate from, so a Goal
@@ -253,7 +253,7 @@ export async function runDecisionAgent(
     )
   }
   const questions = decisionAgentQuestions(config, variables)
-  const decide = getDecider(config.modelId)
+  const decide = getDecider(config.modelId, { keyPoolId: config.keyPoolId })
 
   // Chunked when the provider caps its batch size, sequentially: the chunks
   // share one rate-limit window, and firing them together spends it.

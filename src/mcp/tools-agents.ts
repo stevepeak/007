@@ -837,6 +837,12 @@ export function agentWriteTools(): WfMcpTool[] {
           .describe(
             'Judge the latest PUBLISHED version instead of the draft. Default false — the draft is what you just edited.',
           ),
+        keyPoolId: z
+          .string()
+          .nullish()
+          .describe(
+            'Judge on this API key pool (an id from get_key_pools) instead of the agent’s own. Omit to use the agent’s pool, or the default.',
+          ),
       },
       // Not read-only, for the same reason `run_agent_preview` isn't: nothing
       // is written, but a real (billed) provider call is made, and that is the
@@ -875,6 +881,7 @@ export function agentWriteTools(): WfMcpTool[] {
           config: chosen.config,
           state,
           variables: stringRecord({ raw: args.variables }),
+          keyPoolId: optString(args.keyPoolId),
         })
         return {
           ranConfig: chosen.source,
@@ -926,6 +933,12 @@ export function agentWriteTools(): WfMcpTool[] {
           .nullish()
           .describe(
             'Run the published version instead of the draft. Default false — the draft is the point.',
+          ),
+        keyPoolId: z
+          .string()
+          .nullish()
+          .describe(
+            'Run on this API key pool (an id from get_key_pools) instead of the agent’s own. Omit to use the agent’s pool, or the default.',
           ),
       },
       readOnly: false,
@@ -984,6 +997,7 @@ export function agentWriteTools(): WfMcpTool[] {
           input: input || undefined,
           promptVariables,
           messages: messages.length > 0 ? messages : undefined,
+          keyPoolId: optString(args.keyPoolId),
           // No `liveToolIds`, ever — see the note at the top of this file.
         })
         return {

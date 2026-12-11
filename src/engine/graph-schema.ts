@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { TRANSFORM_OUTPUT_SHAPES } from './graph-kinds'
+import { keyPoolIdSchema } from './key-pools'
 import { PERIODIC_TRIGGER_KIND } from './trigger-registry'
 
 // Discriminated union for nodes. Each kind carries `id` + `position` (editor
@@ -232,6 +233,10 @@ const triggerNodeSchema = baseNode.extend({
       // don't churn their stored JSON — the field appears only once an author
       // actually picks one.
       engine: wfEngineSchema.optional(),
+      // The API key pool this workflow's model calls use, unless the calling
+      // agent names its own. Unset means the workspace default. See
+      // `key-pools.ts`.
+      keyPoolId: keyPoolIdSchema.optional(),
     })
     .refine(
       (c) => c.triggerKind !== PERIODIC_TRIGGER_KIND || Boolean(c.cron),

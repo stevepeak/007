@@ -85,6 +85,12 @@ export type EvalPlan = {
    * model the target runs on.
    */
   decisionJudgeModelId?: string
+  /**
+   * The API key pool every cell's model calls use, beating the agent's own.
+   * Absent → each call resolves its pool as a production run would. Judges are
+   * not affected: they always use the workspace default.
+   */
+  keyPoolId?: string
 }
 
 /** What a sweep reads back from storage. */
@@ -189,6 +195,10 @@ export function parseEvalPlan(raw: unknown): EvalPlan | null {
       typeof p.decisionJudgeModelId === 'string' &&
       p.decisionJudgeModelId.length > 0
         ? p.decisionJudgeModelId
+        : undefined,
+    keyPoolId:
+      typeof p.keyPoolId === 'string' && p.keyPoolId.length > 0
+        ? p.keyPoolId
         : undefined,
   }
 }

@@ -12,6 +12,7 @@ Every graph has exactly one `trigger` node, created with the workflow; you canno
 | --- | ------- |
 | `triggerKind` | How the workflow starts. `manual` (a person starts it; no payload schema), `periodic` (a cron schedule; requires `cron`), or a host-declared **event** kind. `list_trigger_events` lists the event kinds this host declares, with each one's input fields and output contract. `iteration_item` is reserved for the trigger inside an iteration subgraph — never author it. |
 | `cron` | Cron expression. Required when `triggerKind` is `periodic`, ignored otherwise. A periodic trigger without one fails validation. |
+| `keyPoolId` | Optional. The API key pool (an id from `get_key_pools`) this workflow's model calls use. An agent with its own `keyPoolId` wins over it; absent means the workspace default pool. A workflow called by this one uses its own trigger's pool if it names one, and inherits this one otherwise. See [[key-pools]]. |
 | `engine` | `durable` or `inline`. Absent means `durable`. Applies to the **whole run**. `durable`: every node is a journaled step — survives eviction, retries replay, a failed run can be resumed; slower to start, and cannot stream the answer. `inline`: one process walks the graph — much lower latency, can stream the answer token by token, no step-level replay. Interactive work (chat) wants `inline`; long batch work wants `durable`. See [[execution]] and [[streaming]]. |
 
 ## Output

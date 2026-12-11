@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 
+import { resolveKeyPools, type WfKeyPools } from '../../engine/key-pools'
 import {
   resolveRuntimeSettings,
   runtimeSettingsOverrides,
@@ -88,4 +89,59 @@ export async function saveRuntimeSettings(
     updatedAt,
     updatedByUserId: args.userId,
   }
+}
+
+// ── API key pools (`./engine/key-pools`) ─────────────────────────────────────
+
+export const KEY_POOLS_SETTINGS_KEY = 'keyPools'
+
+export type StoredKeyPools = {
+  keyPools: WfKeyPools
+  updatedAt: Date | null
+  updatedByUserId: string | null
+}
+
+export async function getKeyPools(db: WfDb): Promise<StoredKeyPools> {
+  let row: typeof wfSetting.$inferSelect | undefined
+  try {
+    const rows = await db
+      .select()
+      .from(wfSetting)
+      .where(eq(wfSetting.key, KEY_POOLS_SETTINGS_KEY))
+      .limit(1)
+    row = rows[0]
+  } catch (err) {
+    if (!isMissingTable(err)) throw err
+  }
+  return {
+    keyPools: resolveKeyPools(row?.value),
+    updatedAt: row?.updatedAt ?? null,
+    updatedByUserId: row?.updatedByUserId ?? null,
+  }
+}
+
+/** The pools a new run snapshots. */
+export async function loadKeyPools(db: WfDb): Promise<WfKeyPools> {
+  return (await getKeyPools(db)).keyPools
+}
+
+/** Replace the stored pools. The caller validates first. */
+export async function saveKeyPools(
+  db: WfDb,
+  args: { keyPools: WfKeyPools; userId: string | null },
+): Promise<StoredKeyPools> {
+  const updatedAt = new Date()
+  await db
+    .insert(wfSetting)
+    .values({
+      key: KEY_POOLS_SETTINGS_KEY,
+      value: args.keyPools,
+      updatedAt,
+      updatedByUserId: args.userId,
+    })
+    .onConflictDoUpdate({
+      target: wfSetting.key,
+      set: { value: args.keyPools, updatedAt, updatedByUserId: args.userId },
+    })
+  return { keyPools: args.keyPools, updatedAt, updatedByUserId: args.userId }
 }

@@ -103,6 +103,8 @@ export type RunEvalInput = {
    * been repointed since.
    */
   mode?: EvalCellMode
+  /** Run every cell on this key pool. See `EvalPlan.keyPoolId`. */
+  keyPoolId?: string
   concurrency?: number
   timeoutMs?: number
 }
@@ -145,6 +147,7 @@ export async function createEvalSweep(
     concurrency: clampConcurrency(input.concurrency),
     timeoutMs: input.timeoutMs ?? (await evalWaitMs(client)),
     decisionJudgeModelId: judged ? input.decisionJudgeModelId : undefined,
+    keyPoolId: input.keyPoolId || undefined,
   }
 
   const { evalRunId } = await client.createEvalRun({

@@ -45,6 +45,7 @@ There is **no implicit channel**. An incoming edge is sequencing only; it never 
 | `reasoning` | false | Whether the model thinks before answering (costly; worth it for judgement and multi-step analysis, not extraction). Distinct from the node's display-only `informUser.reasoning`. Ignored by models that cannot reason. |
 | `webSearch` | `"off"` | Provider-side web search: `off`, `auto` (provider decides), `on` (every reply). The query leaves unscreened — use a search tool instead when that matters. |
 | `webCitations` | false | Ask the provider to footnote claims with pages read. Meaningless when `webSearch` is off. |
+| `keyPoolId` | unset | The API key pool (an id from `get_key_pools`) this agent's model calls use, wherever it runs. Wins over the workflow trigger's `keyPoolId`; unset defers to it, then to the default pool. See [[key-pools]]. |
 | `output` | `{ kind: "text" }` | See below. |
 | `inputKind` | `"task"` | `task`, `conversation` or `structured`. See above. |
 | `inputSchema` | `null` | A `structured` agent's input: a JSON Schema object. Field `description`s are what a parent agent reads to know what to send. |

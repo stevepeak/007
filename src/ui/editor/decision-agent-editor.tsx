@@ -9,6 +9,7 @@ import {
 import { cn } from '../cn'
 import { useWfComponents } from '../context'
 import { useDecisionModels, useDecisionProviders } from '../hooks-models'
+import { KeyPoolSelect } from '../key-pool-select'
 import { Tooltip } from '../tooltip'
 
 import { AgentEditorChrome } from './agent-editor-chrome'
@@ -149,6 +150,11 @@ export function DecisionAgentEditorInner({
                   rough.
                 </p>
               ) : null}
+              <KeyPoolSelect
+                value={config.keyPoolId}
+                onChange={(keyPoolId) => draft.patch({ keyPoolId })}
+                inheritLabel="API keys: the workflow's pool (or the default)"
+              />
             </section>
 
             <section className="space-y-2 rounded-lg border border-neutral-200 bg-white p-4">

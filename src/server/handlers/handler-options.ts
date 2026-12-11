@@ -1,4 +1,4 @@
-import type { WfSdkConfig } from '../../engine/config'
+import type { WfKeyPools, WfSdkConfig } from '../../engine/config'
 import type {
   AgentConfig,
   NodeExecution,
@@ -56,6 +56,7 @@ export type CreateWfSdkHandlersOptions<TDeps> = {
     | 'getDecider'
     | 'fetchModelCatalog'
     | 'fetchProviderBudget'
+    | 'listCredentials'
     | 'toolRegistry'
     | 'referenceKinds'
     | 'triggers'
@@ -215,6 +216,13 @@ export type CreateWfSdkHandlersOptions<TDeps> = {
      * mapping `runToolPreview` performs — or a live tool runs unscoped.
      */
     context: Record<string, string>
+    /**
+     * The workspace key pools and the pool the author picked for this run, if
+     * any. Forward both to `executeAgentPreview`; without them every model call
+     * in the playground uses the host's default credential.
+     */
+    keyPools: WfKeyPools
+    keyPoolOverride?: string
     ctx: WfServerContext
     req: Request
   }) => Promise<AgentPreviewResult>
@@ -339,6 +347,11 @@ export type CreateWfSdkHandlersOptions<TDeps> = {
      */
     modelId?: string
     promptBody?: string
+    /**
+     * The sweep's key pool. Pass it into `startGraphRun` as `keyPoolOverride`;
+     * every model call in the run then uses it.
+     */
+    keyPoolOverride?: string
     /**
      * Draft override — run against this whole agent config instead of the
      * published version the run manifest would resolve. Set when the agent

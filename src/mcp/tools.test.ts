@@ -80,6 +80,7 @@ describe('the tool catalog', () => {
       'update_agent_draft',
       'update_description',
       'update_eval_set',
+      'update_key_pools',
       'update_settings',
       'update_workflow',
       'update_workflow_draft',

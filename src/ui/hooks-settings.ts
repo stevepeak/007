@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
-import type { WfRuntimeSettingsUpdateInput } from '../server/protocol'
+import type {
+  WfKeyPoolsUpdateInput,
+  WfRuntimeSettingsUpdateInput,
+} from '../server/protocol'
 
 import { useWfClient } from './context'
 import { keys, useWfMutation } from './hooks-shared'
@@ -19,5 +22,23 @@ export function useUpdateRuntimeSettings() {
       return client.updateRuntimeSettings(input)
     },
     () => [keys.runtimeSettings],
+  )
+}
+
+/** The workspace's API key pools and the host credentials they can use. */
+export function useKeyPools() {
+  const client = useWfClient()
+  return useQuery({
+    queryKey: keys.keyPools,
+    queryFn: () => client.getKeyPools(),
+  })
+}
+
+export function useUpdateKeyPools() {
+  return useWfMutation(
+    (client, input: WfKeyPoolsUpdateInput) => {
+      return client.updateKeyPools(input)
+    },
+    () => [keys.keyPools],
   )
 }

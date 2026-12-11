@@ -1,9 +1,9 @@
 import { resolveBinding } from '../binding'
+import type { DeciderFactory } from '../config'
 import { decisionAgentReasoning, runDecisionAgent } from '../decision-agent'
 import {
   isDecisionKind,
   type AgentNode,
-  type Decider,
   type DecisionUsage,
   type DecisionVerdict,
   type WorkflowNode,
@@ -68,7 +68,7 @@ export type ExecuteDecisionAgentNodeArgs = {
   input: unknown
   nodeOutputs: Map<string, unknown>
   /** Resolves the decision agent's `modelId` to a decider. Bound by the dispatcher. */
-  getDecider: (modelId: string) => Decider
+  getDecider: DeciderFactory
   /**
    * The frozen run manifest, which is where `config.agentId` is resolved — the
    * node never reads a live agent row, so republishing an agent mid-run cannot

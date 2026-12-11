@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { AgentConfig } from './agent-config-schema'
 import { DECISION_QUESTION_TYPES } from './decision'
+import { keyPoolIdSchema } from './key-pools'
 import { inferPromptVariables } from './prompt-variables'
 
 // The versioned behavior of a DECISION agent (`wf_agent.kind = 'decision'`):
@@ -234,6 +235,11 @@ const decisionAgentConfigObjectSchema = z.object({
    * neither cannot run this type at all.
    */
   modelId: z.string().min(1),
+  /**
+   * The API key pool this agent's calls use, beating the workflow's own. Unset
+   * defers to the workflow, then the workspace default. See `key-pools.ts`.
+   */
+  keyPoolId: keyPoolIdSchema.optional(),
   questions: z.array(decisionAgentQuestionSchema).default([]),
   /**
    * The declared outcome set. Explicit rather than derived from the rules so a

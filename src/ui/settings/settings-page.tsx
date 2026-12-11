@@ -20,6 +20,8 @@ import { useRuntimeSettings, useUpdateRuntimeSettings } from '../hooks-settings'
 import { Modal } from '../modal'
 import { QueryState } from '../query-state'
 
+import { KeyPoolsSection } from './key-pools-section'
+
 // Settings › Timeouts: every workspace runtime setting from the registry in
 // `engine/settings`, with what it does, its default, and its allowed and
 // suggested range. Saved values apply to runs started afterwards — a run
@@ -130,6 +132,7 @@ export function SettingsPage({ className }: SettingsPageProps) {
       <QueryState query={query}>
         {(dto) => <SettingsEditor key={dto.updatedAt ?? 0} dto={dto} />}
       </QueryState>
+      <KeyPoolsSection />
     </div>
   )
 }

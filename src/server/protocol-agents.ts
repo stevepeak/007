@@ -178,6 +178,8 @@ export type DecisionPreviewInput = {
   state: unknown
   /** Values for `${…}` tokens in the question prompts and yes/no definitions. */
   variables?: Record<string, string>
+  /** Run on this key pool instead of the agent's own. See `engine/key-pools`. */
+  keyPoolId?: string
 }
 
 export type DecisionPreviewResult = DecisionAgentResult
@@ -223,6 +225,8 @@ export type AgentPreviewInput = {
    * declare via `requiresContext` are collected; a simulated run sends none.
    */
   context?: Record<string, string>
+  /** Run on this key pool instead of the agent's own. See `engine/key-pools`. */
+  keyPoolId?: string
 }
 
 /**

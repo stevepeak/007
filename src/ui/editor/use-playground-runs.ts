@@ -155,6 +155,8 @@ export function usePlaygroundRuns(config: AgentConfig) {
   // on screen — the previous behaviour showed only the latest, which made the
   // comparison the whole panel exists for impossible.
   const [runs, setRuns] = useState<PlaygroundRun[]>([])
+  // An explicit key pool for playground runs; unset uses the agent's own.
+  const [keyPoolId, setKeyPoolId] = useState<string | undefined>(undefined)
   // Accordion: a new run opens itself and collapses the rest, so the column
   // doesn't grow without bound as runs pile up.
   const [expandedId, setExpandedId] = useState<number | null>(null)
@@ -208,6 +210,7 @@ export function usePlaygroundRuns(config: AgentConfig) {
               liveToolIds,
               messages,
               context: runContext,
+              keyPoolId,
             }
           : {
               config: snapshot,
@@ -215,6 +218,7 @@ export function usePlaygroundRuns(config: AgentConfig) {
               liveToolIds,
               messages,
               context: runContext,
+              keyPoolId,
             },
       )
       .then(
@@ -261,5 +265,7 @@ export function usePlaygroundRuns(config: AgentConfig) {
     setExpandedId,
     pending,
     onRun,
+    keyPoolId,
+    setKeyPoolId,
   }
 }

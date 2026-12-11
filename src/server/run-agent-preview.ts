@@ -4,7 +4,12 @@ import {
   loadConnectorCatalog,
   withConnectorTools,
 } from '../connectors/registry'
-import type { RunContext, WfSdkConfig } from '../engine/config'
+import {
+  keyPoolForCall,
+  type RunContext,
+  type WfKeyPools,
+  type WfSdkConfig,
+} from '../engine/config'
 import type { AgentConfig, AgentNode } from '../engine/graph'
 import { bindModelFactory } from '../engine/model-factory'
 import { executeAgentNode } from '../engine/nodes/agent'
@@ -85,6 +90,10 @@ export async function executeAgentPreview<TDeps>(opts: {
    * the values for the prompt's `${…}` variables.
    */
   runContext: RunContext
+  /** The workspace key pools; see `RunContext.keyPools`. */
+  keyPools?: WfKeyPools
+  /** The pool the author picked for this run; beats the agent's own. */
+  keyPoolOverride?: string
   /**
    * Optional: also resolve MCP connector tools, so an agent under test sees the
    * same tool set it will see in a real run. Omit and connector tools simply
@@ -113,10 +122,18 @@ export async function executeAgentPreview<TDeps>(opts: {
   // Forcing it on would make the playground the one place the setting has no
   // effect. This stays as the FALLBACK (see `getModel` below) for anything that
   // passes no intent of its own; the agent's own value takes precedence.
-  const runContext: RunContext = { ...opts.runContext, reasoning: true }
+  const runContext: RunContext = {
+    ...opts.runContext,
+    reasoning: true,
+    keyPools: opts.keyPools ?? opts.runContext.keyPools,
+    keyPoolOverride: opts.keyPoolOverride ?? opts.runContext.keyPoolOverride,
+  }
   const sink = createMemorySink()
   // Simulated tools are stood in for by the agent's own model.
-  const simulator = wfConfig.getModel(config.modelId, runContext)
+  const simulator = wfConfig.getModel(config.modelId, {
+    ...runContext,
+    keyPool: keyPoolForCall({ runContext, agentKeyPoolId: config.keyPoolId }),
+  })
   // Unknown ids are dropped so a stale toggle can't fail the run. Real deps are
   // built ONLY when something is actually going to run live — an all-simulated
   // playground never constructs a DB/vector client at all.

@@ -1,6 +1,7 @@
 import { changedEvalRowFields, changedEvalSetFields } from '../../engine'
 import { decisionIssuesMessage } from '../../engine/agent-config-check'
 import { toAgentKind } from '../../engine/agent-kind'
+import { keyPoolForCall, type RunContext } from '../../engine/config'
 import { runDecisionAgent } from '../../engine/decision-agent'
 import {
   decisionAgentConfigIssues,
@@ -13,6 +14,7 @@ import {
   type EvalRowSnapshot,
 } from '../../engine/eval-schema'
 import { agentConfigSchema } from '../../engine/graph'
+import { resolveKeyPool } from '../../engine/key-pools'
 import {
   collectSeededToolCalls,
   decisionInvocation,
@@ -59,6 +61,7 @@ import {
   updateEvalRun,
   updateEvalSet,
   upsertEvalRow,
+  loadKeyPools,
   loadRuntimeSettings,
 } from '../../storage/data'
 import type { RunStats, WfChangeRecord } from '../../storage/data'
@@ -268,7 +271,16 @@ async function graderSeams<TDeps>(args: {
   // Judges run outside any run, so they read the settings themselves — the
   // eval provider timeout applies to them as much as to eval runs.
   const settings = await loadRuntimeSettings(args.db)
-  const ctx = { triggerKind: 'eval', env: args.env, settings }
+  // Judges are the measuring instrument, so they never follow a sweep's key
+  // pool: always the workspace default.
+  const keyPools = await loadKeyPools(args.db)
+  const ctx: RunContext = {
+    triggerKind: 'eval',
+    env: args.env,
+    settings,
+    keyPools,
+    keyPool: resolveKeyPool({ keyPools, poolIds: [] }),
+  }
   const getDecider = config.getDecider
   return {
     getDecider: getDecider ? (modelId) => getDecider(modelId, ctx) : undefined,
@@ -584,6 +596,7 @@ export function buildEvalHandlers<TDeps>(
         context: invocation.context,
         modelId: cell.modelId,
         promptBody: cell.promptBody,
+        keyPoolOverride: cell.keyPoolId,
         configOverride,
         // Cap this run's nodes. Applied per-run rather than baked into the
         // graph so it covers an agent whose hidden wrapper was cached long ago.
@@ -688,13 +701,25 @@ export function buildEvalHandlers<TDeps>(
 
       const { state, variables } = decisionInvocation(row.input)
       const env = await c.env()
-      const settings = await loadRuntimeSettings(c.db)
+      const runContext: RunContext = {
+        triggerKind: 'eval',
+        env,
+        settings: await loadRuntimeSettings(c.db),
+        keyPools: await loadKeyPools(c.db),
+        keyPoolOverride: p.keyPoolId,
+      }
       const result = await runDecisionAgent({
         config,
         state,
         variables,
-        getDecider: (modelId) => {
-          return getDecider(modelId, { triggerKind: 'eval', env, settings })
+        getDecider: (modelId, decideOpts) => {
+          return getDecider(modelId, {
+            ...runContext,
+            keyPool: keyPoolForCall({
+              runContext,
+              agentKeyPoolId: decideOpts?.keyPoolId,
+            }),
+          })
         },
       })
 

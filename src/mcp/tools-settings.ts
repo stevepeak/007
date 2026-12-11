@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { wfKeyPoolsSchema } from '../engine/key-pools'
 import {
   runtimeSettingDef,
   WF_RUNTIME_SETTING_DEFS,
@@ -78,6 +79,17 @@ export function settingsReadTools(): WfMcpTool[] {
         }
       },
     },
+    {
+      name: 'get_key_pools',
+      title: 'Get API key pools',
+      description:
+        'The API key pools: named sets of the host\'s provider credentials (by label; secrets never leave the host) and which pool is the default. Also lists every credential label the host can serve, or `credentials: null` when key pools are off on this host. Which pool a model call uses, first match wins: an eval launch or playground pick, the calling agent\'s `keyPoolId`, the workflow trigger\'s `keyPoolId`, the default. A pool with several keys spreads requests across them, adding their rate limits together.',
+      inputSchema: {},
+      readOnly: true,
+      run: async (client) => {
+        return await client.getKeyPools()
+      },
+    },
   ]
 }
 
@@ -137,6 +149,33 @@ export function settingsWriteTools(): WfMcpTool[] {
               ? 'Nothing to change — every value already matches.'
               : 'Dry run — nothing was saved.'
             : 'Saved. Applies to runs started from now on; runs already in flight keep their values.',
+        }
+      },
+    },
+    {
+      name: 'update_key_pools',
+      title: 'Update API key pools',
+      description:
+        'Replace the API key pools document: every pool `{ id, name, credentials }` and `defaultPoolId`. Read get_key_pools first and send the whole document back with your change; a pool left out is deleted (workflows and agents that named it fall back to the default). `id` is a slug (lowercase letters, digits, dashes) that workflows and agents reference; `credentials` are host credential labels from get_key_pools. A label the host does not have is rejected. Applies to runs started afterwards. To make a workflow or agent use a pool, set `keyPoolId` on its trigger node config or agent config and publish.',
+      inputSchema: {
+        keyPools: wfKeyPoolsSchema.describe(
+          'The whole pools document: { pools: [{ id, name, credentials: string[] }], defaultPoolId: string | null }.',
+        ),
+        dryRun: z
+          .boolean()
+          .optional()
+          .describe('true validates and reports without saving.'),
+      },
+      readOnly: false,
+      run: async (client, args) => {
+        const keyPools = wfKeyPoolsSchema.parse(args.keyPools)
+        const result = await client.updateKeyPools({
+          keyPools,
+          dryRun: args.dryRun === true,
+        })
+        return {
+          saved: args.dryRun !== true,
+          ...result,
         }
       },
     },

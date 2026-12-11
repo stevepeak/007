@@ -594,6 +594,12 @@ export function evalRunWriteTools(): WfMcpTool[] {
           .describe(
             'The decision model every judge check in this run is graded by (an id from list_decision_models — NOT the same thing as `models`, which is what the target runs on). Omit to take the first calibrated decider; the reply echoes the one chosen. Use the same judge whenever you intend to compare this report against an earlier one.',
           ),
+        keyPoolId: z
+          .string()
+          .nullish()
+          .describe(
+            'Run every cell on this API key pool (an id from get_key_pools) instead of each agent’s own. Judges always use the default pool. Omit to resolve pools as production does.',
+          ),
         prompts: z
           .array(
             z.object({
@@ -824,6 +830,7 @@ export function evalRunWriteTools(): WfMcpTool[] {
               : undefined),
           concurrency:
             typeof args.concurrency === 'number' ? args.concurrency : undefined,
+          keyPoolId: optString(args.keyPoolId),
           matrix:
             models.length > 0
               ? {

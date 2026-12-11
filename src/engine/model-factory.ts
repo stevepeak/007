@@ -1,4 +1,9 @@
-import type { ModelFactory, RunContext, WfSdkConfig } from './config'
+import {
+  keyPoolForCall,
+  type ModelFactory,
+  type RunContext,
+  type WfSdkConfig,
+} from './config'
 
 /**
  * The node-facing {@link ModelFactory} for one run: the host's `getModel` with
@@ -10,7 +15,9 @@ import type { ModelFactory, RunContext, WfSdkConfig } from './config'
  *
  * Precedence: the caller's `reasoning` wins over the run-level intent. Web
  * search is per-AGENT, never run-wide: only an agent node that passes its own
- * setting turns it on for its calls.
+ * setting turns it on for its calls. The key pool is resolved per call: the
+ * run's explicit pick, then the agent's own, then the workflow's, then the
+ * default (see `./key-pools`).
  */
 export function bindModelFactory(args: {
   getModel: WfSdkConfig<unknown>['getModel']
@@ -23,6 +30,7 @@ export function bindModelFactory(args: {
       reasoning: opts?.reasoning ?? runContext.reasoning,
       webSearch: opts?.webSearch,
       webCitations: opts?.webCitations,
+      keyPool: keyPoolForCall({ runContext, agentKeyPoolId: opts?.keyPoolId }),
     })
   }
 }

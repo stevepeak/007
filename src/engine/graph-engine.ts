@@ -22,6 +22,7 @@ const engineProbeSchema = z.object({
         .object({
           engine: wfEngineSchema.optional(),
           triggerKind: z.string().optional(),
+          keyPoolId: z.string().optional(),
         })
         .passthrough(),
     }),
@@ -52,6 +53,17 @@ export function resolveGraphTriggerKind(graph: unknown): string | null {
   if (!parsed.success) return null
   const trigger = parsed.data.nodes.find((n) => n.kind === 'trigger')
   return trigger?.config.triggerKind ?? null
+}
+
+/**
+ * The key pool a stored graph's trigger names, read the same lenient way as
+ * the engine. Undefined when it names none.
+ */
+export function resolveGraphKeyPoolId(graph: unknown): string | undefined {
+  const parsed = engineProbeSchema.safeParse(graph)
+  if (!parsed.success) return undefined
+  const trigger = parsed.data.nodes.find((n) => n.kind === 'trigger')
+  return trigger?.config.keyPoolId || undefined
 }
 
 const answerProbeSchema = z.object({

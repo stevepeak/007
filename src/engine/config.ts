@@ -17,6 +17,12 @@ import type {
   WebSearchMode,
   WfRunManifestEntry,
 } from './graph'
+import {
+  resolveKeyPool,
+  type ResolvedKeyPool,
+  type WfCredential,
+  type WfKeyPools,
+} from './key-pools'
 import type { WfLogger } from './logger'
 import type {
   ModelCatalogEntry,
@@ -46,6 +52,7 @@ import type { TriggerRegistry } from './trigger-registry'
 export * from './model-catalog'
 export * from './decision'
 export * from './logger'
+export * from './key-pools'
 
 /**
  * Context handed to {@link WfSdkConfig.listModels} / {@link WfSdkConfig.listProviders}
@@ -95,6 +102,8 @@ export type ModelFactory = (
     /** The agent's provider-side web search setting; see `WEB_SEARCH_MODES`. */
     webSearch?: WebSearchMode
     webCitations?: boolean
+    /** The calling agent's key pool; see `RunContext.keyPool`. */
+    keyPoolId?: string
   },
 ) => LanguageModel
 
@@ -287,6 +296,12 @@ export type RunContext = {
    */
   agentOverride?: AgentOverride
   /**
+   * An explicit key pool for every model call in this run, beating the agent's
+   * and the workflow's own. Set by an eval launch or the agent playground when
+   * the author picked one.
+   */
+  keyPoolOverride?: string
+  /**
    * Stable 32-hex trace id for the whole run. Minted at run start, persisted to
    * `wf_run`, and used to (a) seed every per-node Sentry span so the run groups
    * into one distributed trace and (b) build the "View trace in Sentry"
@@ -301,6 +316,24 @@ export type RunContext = {
    * that change behavior.
    */
   isEval?: boolean
+  /**
+   * The workspace's API key pools, snapshotted once when the run starts (see
+   * `./key-pools`). Undefined for contexts built outside a run that never
+   * loaded them; such calls get no pool and the host's default credential.
+   */
+  keyPools?: WfKeyPools
+  /**
+   * The workflow's own pool: its trigger node's `keyPoolId`. A child workflow
+   * replaces it with its own when it names one, and inherits it otherwise.
+   */
+  keyPoolId?: string
+  /**
+   * The pool THIS model call uses, resolved by the engine from
+   * {@link keyPoolOverride}, the calling agent, {@link keyPoolId} and the
+   * default, in that order. Set only on the context the host's `getModel` /
+   * `getDecider` receive. Undefined means "no pool": use the host default.
+   */
+  keyPool?: ResolvedKeyPool
   /** Host Env (live bindings). Opaque to the SDK; passed back to the host. */
   env?: unknown
 }
@@ -318,13 +351,29 @@ export type RunFlags = Pick<
   | 'toolModes'
   | 'freezeTools'
   | 'agentOverride'
+  | 'keyPoolOverride'
 >
 
 /** The {@link RunFlags} of a run context (or anything shaped like one). */
 export function runFlagsOf(args: { runContext: RunFlags }): RunFlags {
-  const { simulate, fixtures, liveReads, toolModes, freezeTools, agentOverride } =
-    args.runContext
-  return { simulate, fixtures, liveReads, toolModes, freezeTools, agentOverride }
+  const {
+    simulate,
+    fixtures,
+    liveReads,
+    toolModes,
+    freezeTools,
+    agentOverride,
+    keyPoolOverride,
+  } = args.runContext
+  return {
+    simulate,
+    fixtures,
+    liveReads,
+    toolModes,
+    freezeTools,
+    agentOverride,
+    keyPoolOverride,
+  }
 }
 
 /**
@@ -332,7 +381,32 @@ export function runFlagsOf(args: { runContext: RunFlags }): RunFlags {
  * {@link Decider}, with the run context already bound in. The exact shape of
  * {@link ModelFactory}, for the other kind of provider.
  */
-export type DeciderFactory = (modelId: string) => Decider
+export type DeciderFactory = (
+  modelId: string,
+  opts?: {
+    /** The calling decision agent's key pool; see `RunContext.keyPool`. */
+    keyPoolId?: string
+  },
+) => Decider
+
+/**
+ * The key pool one model call uses: the run's explicit pick, then the calling
+ * agent's, then the workflow's, then the default. See `./key-pools`.
+ */
+export function keyPoolForCall(args: {
+  runContext: RunContext
+  agentKeyPoolId?: string
+}): ResolvedKeyPool | undefined {
+  const { runContext } = args
+  return resolveKeyPool({
+    keyPools: runContext.keyPools,
+    poolIds: [
+      runContext.keyPoolOverride,
+      args.agentKeyPoolId,
+      runContext.keyPoolId,
+    ],
+  })
+}
 
 /**
  * Optional host-tunable runtime execution limits. Only the per-run **node
@@ -453,6 +527,18 @@ export interface WfSdkConfig<TDeps = unknown> {
     ctx: ModelListContext,
     providerId: string,
   ) => Promise<ProviderBudget | null>
+  /**
+   * Optional: the provider credentials (API keys) the host can serve requests
+   * with, by label. Key pools are built from these labels; the secret itself
+   * never leaves the host. The host's `getModel` / `getDecider` receive the
+   * call's pool as `ctx.keyPool` and choose among its labels per request.
+   *
+   * Omit it and key pools are off: the Settings page says what to wire, and
+   * every call gets `ctx.keyPool` undefined.
+   */
+  listCredentials?: (
+    ctx: ModelListContext,
+  ) => WfCredential[] | Promise<WfCredential[]>
   /** Host tool registry, generic over the host's per-run deps. */
   toolRegistry: ToolRegistry<TDeps>
   /**
@@ -637,6 +723,12 @@ export function defineWfConfig<TDeps = unknown>(
   }
   if (config.triggers == null || typeof config.triggers !== 'object') {
     problems.push('`triggers` must be an object (`{}` if you have no events)')
+  }
+  if (
+    config.listCredentials != null &&
+    typeof config.listCredentials !== 'function'
+  ) {
+    problems.push('`listCredentials`, if set, must be a function')
   }
   if (
     config.fetchModelCatalog != null &&

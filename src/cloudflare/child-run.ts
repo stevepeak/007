@@ -9,6 +9,7 @@ import {
 import {
   DEFAULT_WF_ENGINE,
   resolveGraphEngine,
+  resolveGraphKeyPoolId,
   resolveGraphTriggerKind,
 } from '../engine/graph-engine'
 import {
@@ -304,6 +305,9 @@ export function calleeRunContext(
     subjectId: identity.subjectId ?? args.runContext.subjectId,
     correlationId: identity.correlationId ?? args.runContext.correlationId,
     actorId: identity.actorId ?? args.runContext.actorId,
+    // A callee that names its own pool runs on it; otherwise the caller's.
+    keyPoolId:
+      resolveGraphKeyPoolId(args.entry.graph) ?? args.runContext.keyPoolId,
   }
 }
 

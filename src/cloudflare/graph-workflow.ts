@@ -22,6 +22,7 @@ import {
   type WfRunManifestRef,
 } from '../engine/graph'
 import { failureHandlerGraphOf } from '../engine/graph-failure-handler'
+import type { WfKeyPools } from '../engine/key-pools'
 import { resolveWfLogger } from '../engine/logger'
 import { settleOf, type NodeSettlement } from '../engine/node-settlement'
 import { iterationSubgraphOf } from '../engine/nodes/iteration'
@@ -150,6 +151,13 @@ export type GraphRunContextInput = RunFlags & {
    * inherited by every child run. See `RunContext.settings`.
    */
   settings?: WfRuntimeSettings
+  /**
+   * The workspace key pools, snapshotted by `startGraphRun` and inherited by
+   * every child run. See `RunContext.keyPools`.
+   */
+  keyPools?: WfKeyPools
+  /** The workflow's own key pool (its trigger's). See `RunContext.keyPoolId`. */
+  keyPoolId?: string
   /** Stable 32-hex trace id, minted by `startGraphRun`, used to group every
    * per-node Sentry span into one distributed trace. */
   traceId?: string

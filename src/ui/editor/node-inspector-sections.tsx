@@ -8,6 +8,7 @@ import {
 import { AgentSelect } from '../agent-select'
 import { useWfComponents } from '../context'
 import { useAgents, useTools, useTriggerEvents, useWorkflows } from '../hooks'
+import { KeyPoolSelect, useKeyPoolsEnabled } from '../key-pool-select'
 
 import { MarkdownField } from './markdown-hint'
 import { DataRefField } from './node-data-panel'
@@ -72,6 +73,7 @@ export function OnFailureInspector({ node, onChange }: NodeInspectorProps) {
 export function TriggerInspector({ node, onChange }: NodeInspectorProps) {
   const { Input, Label, Select } = useWfComponents()
   const triggerEvents = useTriggerEvents()
+  const keyPoolsOn = useKeyPoolsEnabled()
   if (node.kind !== 'trigger') return null
   // An iteration subgraph's `Item` bookend is not a startable trigger — its
   // subgraph runs inside whatever host the parent run chose — so it gets no
@@ -135,6 +137,26 @@ export function TriggerInspector({ node, onChange }: NodeInspectorProps) {
           <p className="text-muted-foreground text-xs">
             This is the only place it is decided: it applies whether this
             workflow is started on its own or called by another one.
+          </p>
+        </div>
+      )}
+      {isIterationItem || !keyPoolsOn ? null : (
+        <div className={field}>
+          <Label>API key pool</Label>
+          <KeyPoolSelect
+            value={node.config.keyPoolId}
+            onChange={(keyPoolId) => {
+              return onChange({
+                ...node,
+                config: { ...node.config, keyPoolId },
+              })
+            }}
+            inheritLabel="The workspace default"
+          />
+          <p className="text-muted-foreground text-xs">
+            Model calls in this workflow use these keys, unless the agent
+            making the call names its own pool. A workflow it calls uses its
+            own pool if it names one, and this one otherwise.
           </p>
         </div>
       )}

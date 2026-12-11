@@ -188,6 +188,7 @@ export async function runAgentConfig<TDeps>(args: {
     reasoning: args.reasoning,
     webSearch: config.webSearch,
     webCitations: config.webCitations,
+    keyPoolId: config.keyPoolId,
   })
   // Whole connectors expand against THIS run's registry, whose connector
   // catalog is a journaled snapshot — so the set cannot shift mid-run.

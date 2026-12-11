@@ -187,7 +187,7 @@ export const DEFAULT_WF_SECTIONS: WfHubSection[] = [
     key: 'settings',
     title: 'Settings',
     description:
-      'Timeouts, budgets and retries every run executes under — what each one does and the range we suggest.',
+      'Timeouts, budgets and retries every run executes under, and the API key pools that serve model calls.',
     icon: SlidersHorizontal,
     accent: {
       card: 'hover:border-slate-300 hover:shadow-lg hover:shadow-slate-100',

@@ -12,6 +12,7 @@ import {
   failRun,
   getVersionGraph,
   loadModelPriceMap,
+  loadKeyPools,
   loadRuntimeSettings,
   markRunDone,
   markRunRunning,
@@ -130,6 +131,7 @@ export async function runAgent<TDeps>(opts: {
   const logger = resolveWfLogger(wfConfig.logger)
   const startedAt = Date.now()
   const settings = await loadRuntimeSettings(db)
+  const keyPools = await loadKeyPools(db)
   const timeoutMs = opts.timeoutMs ?? settings.runAgentTimeoutMs
 
   const agentId = await agentIdBySlug(db, opts.slug)
@@ -154,6 +156,7 @@ export async function runAgent<TDeps>(opts: {
     hostContext: opts.hostContext,
     promptVariables: opts.promptVariables,
     settings,
+    keyPools,
     env: opts.env,
   }
 

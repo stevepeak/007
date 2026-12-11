@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { keyPoolIdSchema } from './key-pools'
 import type { ModelCapabilities } from './model-catalog'
 import { inferPromptVariables } from './prompt-variables'
 
@@ -277,6 +278,10 @@ const agentConfigObjectSchema = z.object({
   // (superscript citations in the answer text). Meaningless when `webSearch`
   // is `off`; the editor hides it then.
   webCitations: z.boolean().default(false),
+  // The API key pool this agent's model calls use, beating the workflow's own.
+  // Unset defers to the workflow, then the workspace default. An eval launch or
+  // the playground can still pick another for one run. See `key-pools.ts`.
+  keyPoolId: keyPoolIdSchema.optional(),
   // NOTE: `exposeThinking` used to live here and is gone. Zod strips it from
   // stored configs, so old rows still parse. What a step surfaces to the user is
   // a per-PLACEMENT choice, so it lives on the workflow node (`informUser`) —

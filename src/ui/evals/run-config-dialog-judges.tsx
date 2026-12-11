@@ -1,4 +1,5 @@
 import { useDecisionModels } from '../hooks'
+import { KeyPoolSelect, useKeyPoolsEnabled } from '../key-pool-select'
 
 // The JUDGE of the run: the decision model behind every judge check in the
 // sweep. Checks can't name their own, so one report is graded by one
@@ -59,6 +60,37 @@ export function JudgeAxis({
         Keep the judge the same across runs you want to compare — a different
         judge re-grades the same answers.
       </p>
+    </div>
+  )
+}
+
+// The API key pool every cell's model calls use. Unset leaves each agent on
+// its own pool, as in production. Judges always use the workspace default, so
+// the instrument doesn't change with the pool under test.
+export function KeyPoolAxis({
+  keyPoolId,
+  onKeyPool,
+}: {
+  keyPoolId: string | undefined
+  onKeyPool: (keyPoolId: string | undefined) => void
+}) {
+  if (!useKeyPoolsEnabled()) return null
+  return (
+    <div>
+      <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+        API keys
+      </h3>
+      <div className="space-y-1">
+        <p className="text-xs text-neutral-500">
+          Which key pool this run&apos;s model calls use. Judges always use the
+          default pool.
+        </p>
+        <KeyPoolSelect
+          value={keyPoolId}
+          onChange={onKeyPool}
+          inheritLabel="The agent's own pool (or the default)"
+        />
+      </div>
     </div>
   )
 }

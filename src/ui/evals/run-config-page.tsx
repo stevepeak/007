@@ -9,7 +9,7 @@ import { WfShell } from '../shell'
 
 import { SimulationNotice } from './run-config-dialog'
 import { ConfirmStep } from './run-config-dialog-confirm'
-import { JudgeAxis } from './run-config-dialog-judges'
+import { JudgeAxis, KeyPoolAxis } from './run-config-dialog-judges'
 import { ModelAxis } from './run-config-dialog-models'
 import { PromptAxis } from './run-config-dialog-prompts'
 import { useRunConfigMatrix } from './use-run-config-matrix'
@@ -94,6 +94,11 @@ export function EvalRunConfigPage({ setId, className }: EvalRunConfigPageProps) 
           needed={matrix.needsJudge}
           decisionJudgeModelId={matrix.decisionJudgeModelId}
           onDecisionJudge={matrix.setDecisionJudgeModelId}
+        />
+
+        <KeyPoolAxis
+          keyPoolId={matrix.keyPoolId}
+          onKeyPool={matrix.setKeyPoolId}
         />
 
         <SimulationNotice />

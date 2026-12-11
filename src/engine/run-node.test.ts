@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { RunContext, RunFlags, WfSdkConfig } from './config'
+import type { RunContext, RunFlags, WfKeyPools, WfSdkConfig } from './config'
 import { buildRunNodeContext } from './run-node'
 
 // Every backend builds its node context through `buildRunNodeContext`, so these
@@ -14,6 +14,7 @@ const flags: Required<RunFlags> = {
   toolModes: { search: 'live' },
   freezeTools: true,
   agentOverride: { modelId: 'override-model' },
+  keyPoolOverride: 'evals',
 }
 
 function makeConfig(seen: { modelId: string; ctx: RunContext }[]) {
@@ -61,6 +62,50 @@ describe('buildRunNodeContext', () => {
     expect(seen[0].ctx.reasoning).toBe(false)
     expect(seen[0].ctx.webSearch).toBe('auto')
     expect(seen[0].ctx.webCitations).toBe(true)
+  })
+
+  test('resolves the key pool per call: override, agent, workflow, default', () => {
+    const keyPools: WfKeyPools = {
+      pools: [
+        { id: 'main', name: 'Main', credentials: ['a'] },
+        { id: 'bulk', name: 'Bulk', credentials: ['b', 'c'] },
+        { id: 'agent', name: 'Agent', credentials: ['d'] },
+        { id: 'evals', name: 'Evals', credentials: ['e'] },
+      ],
+      defaultPoolId: 'main',
+    }
+    const poolFor = (args: {
+      runContext: Partial<RunContext>
+      agentKeyPoolId?: string
+    }) => {
+      const seen: { modelId: string; ctx: RunContext }[] = []
+      const ctx = buildRunNodeContext({
+        config: makeConfig(seen),
+        runContext: { triggerKind: 'go', keyPools, ...args.runContext },
+        toolDeps: null,
+        nodeOutputs: new Map(),
+      })
+      ctx.getModel('m', { keyPoolId: args.agentKeyPoolId })
+      return seen[0].ctx.keyPool?.id
+    }
+    expect(poolFor({ runContext: {} })).toBe('main')
+    expect(poolFor({ runContext: { keyPoolId: 'bulk' } })).toBe('bulk')
+    expect(
+      poolFor({ runContext: { keyPoolId: 'bulk' }, agentKeyPoolId: 'agent' }),
+    ).toBe('agent')
+    expect(
+      poolFor({
+        runContext: { keyPoolId: 'bulk', keyPoolOverride: 'evals' },
+        agentKeyPoolId: 'agent',
+      }),
+    ).toBe('evals')
+    // A pool deleted since it was named falls through instead of failing.
+    expect(
+      poolFor({ runContext: { keyPoolId: 'gone' }, agentKeyPoolId: 'gone' }),
+    ).toBe('main')
+    expect(
+      poolFor({ runContext: { keyPools: undefined, keyPoolId: 'bulk' } }),
+    ).toBeUndefined()
   })
 
   test('an explicit manifest wins over the run context one', () => {

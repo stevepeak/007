@@ -5,6 +5,7 @@ import {
   decisionIssuesMessage,
 } from '../../engine/agent-config-check'
 import { toAgentKind, type WfAgentKind } from '../../engine/agent-kind'
+import { keyPoolForCall, type RunContext } from '../../engine/config'
 import { isConnectorToolId } from '../../engine/connector-tool-id'
 import { runDecisionAgent } from '../../engine/decision-agent'
 import {
@@ -35,6 +36,7 @@ import {
   listWorkflowsReferencingAgent,
   listWorkflowsReferencingAllAgents,
   listAgentBlastRadius,
+  loadKeyPools,
   parseStoredAgentConfig,
   publishAgent,
   setAgentVersionAiSummary,
@@ -55,6 +57,7 @@ import {
   NotFoundError,
   parseAgentConfig,
   parseConfigOfKind,
+  optionalString,
   parseDecisionAgentConfig,
   parseStringRecord,
   recordedUpdate,
@@ -558,6 +561,7 @@ export function buildAgentHandlers<TDeps>(
         liveToolIds?: unknown
         messages?: unknown
         context?: unknown
+        keyPoolId?: unknown
       }
       const config = parseAgentConfig(p.config)
       const input = typeof p.input === 'string' ? p.input : ''
@@ -584,6 +588,8 @@ export function buildAgentHandlers<TDeps>(
         liveToolIds,
         messages,
         context,
+        keyPools: await loadKeyPools(c.db),
+        keyPoolOverride: optionalString(p.keyPoolId),
         ctx: c.ctx,
         req: c.req,
       })
@@ -607,6 +613,7 @@ export function buildAgentHandlers<TDeps>(
         config?: unknown
         state?: unknown
         variables?: unknown
+        keyPoolId?: unknown
       }
       const config = parseDecisionAgentConfig(p.config)
       // The same gate publishing applies: a rule that cannot hold falls
@@ -617,11 +624,25 @@ export function buildAgentHandlers<TDeps>(
         throw new BadRequestError(decisionIssuesMessage(issues))
       }
       const env = await c.env()
+      const runContext: RunContext = {
+        triggerKind: 'preview',
+        env,
+        keyPools: await loadKeyPools(c.db),
+        keyPoolOverride: optionalString(p.keyPoolId),
+      }
       return await runDecisionAgent({
         config,
         state: p.state,
         variables: parseStringRecord(p.variables),
-        getDecider: (modelId) => { return getDecider(modelId, { triggerKind: 'preview', env }) },
+        getDecider: (modelId, decideOpts) => {
+          return getDecider(modelId, {
+            ...runContext,
+            keyPool: keyPoolForCall({
+              runContext,
+              agentKeyPoolId: decideOpts?.keyPoolId,
+            }),
+          })
+        },
       })
     },
 

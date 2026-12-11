@@ -33,6 +33,7 @@ The SDK is deliberately generic. It ships **behavior**; the host supplies
 | Model provider (`getModel` + `listModels` + `listProviders`)     |                   | ✅                                              |
 | Decision provider (`getDecider` + the two decision catalogs)     | verdicts + the node, tool & eval check | ✅ the provider — or flip `decisionsViaChatModels` (§2) |
 | Provider spend budgets (`fetchProviderBudget`, optional)         | the cards + meter | ✅ the balance call (omit → no cards)           |
+| API key pools (`listCredentials`, optional)                      | pools, precedence, UI, MCP | ✅ the keys, by label; pick one per request from `ctx.keyPool` (omit → pools off) |
 | Tools (`toolRegistry`; `/engine`, `/documents`, `/cloudflare` ship a few) |         | ✅                                              |
 | Event catalog + input schemas (`triggers`)                       |                   | ✅ (manual/periodic built in)                   |
 | Per-run deps (`buildRunDeps`)                                    |                   | ✅                                              |
@@ -1537,7 +1538,7 @@ scopes, and the client stores and silently refreshes the token from then on.
 `offline_access` is what makes that a one-time cost rather than a prompt at
 every expiry.
 
-**What it exposes.** Sixty-two tools — thirty reads, and thirty-two writes
+**What it exposes.** Sixty-four tools — thirty-one reads, and thirty-three writes
 registered only for a session whose token carries the write scope.
 
 | Tool                              | Gate      | What it does                                                        |
@@ -1557,6 +1558,7 @@ registered only for a session whose token carries the write scope.
 | `get_feedback_context`            | read      | one complaint **plus** the run that caused it, in one call          |
 | `list_insights`                   | read      | recorded investigation requests — what people want an agent to look into. Nothing runs them yet |
 | `get_settings`                    | read      | the workspace runtime settings — node timeouts and retries, agent model budget, provider request timeouts, Wait polling, inline heartbeat, connector call timeout, eval limits — with defaults, allowed and suggested ranges |
+| `get_key_pools`                   | read      | the API key pools (named sets of host credential labels), the default pool, and every credential label the host can serve |
 | `get_tool_catalog`                | read      | every tool an agent could be given: what it does, whether it writes, and whether it is the SDK's, the host's or a connector's. Pass `toolIds` for argument schemas |
 | `list_connectors`                 | read      | the third-party MCP servers we consume tools from, with connection HEALTH. Pass `connectorId` for its tools + schemas |
 | `list_tool_invocations`           | read      | what one tool was really called with, across runs — args, output, failures |
@@ -1587,6 +1589,7 @@ registered only for a session whose token carries the write scope.
 | `triage_feedback`                 | **write** | acknowledge a complaint and write the staff-only resolution note    |
 | `create_insight`                  | **write** | record a question for an agent to investigate. Saved as a request only |
 | `update_settings`                 | **write** | change runtime settings for every run started afterwards. Out-of-range values and broken cross-field rules are rejected; `dryRun` previews; each save lands in the change log |
+| `update_key_pools`                | **write** | replace the key pools document. A credential label the host lacks is rejected; `dryRun` previews; each save lands in the change log |
 | `run_agent_preview`               | **write** | one throwaway run of a GENERATION agent. **Every tool simulated**   |
 | `run_decision_preview`            | **write** | judge one state with a DECISION agent — verdict, which rule fired, and the raw distributions |
 | `retry_run`                       | **write** | re-execute a finished run — `restart` on latest, or `resume` the original version. **Real side effects** |

@@ -225,6 +225,11 @@ export function parseStringRecord(value: unknown): Record<string, string> {
   return out
 }
 
+/** A non-empty string, else undefined. For optional ids in hand-read params. */
+export function optionalString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
 export function parseAgentConfig(config: unknown): AgentConfig {
   return agentConfigSchema.parse(config)
 }
