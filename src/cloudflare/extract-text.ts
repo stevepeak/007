@@ -215,6 +215,13 @@ export function stripFilenameHeading(args: {
   return rest.replace(/^\r?\n/, '')
 }
 
+// Extracted text can carry NUL bytes (e.g. toMarkdown emits them inside PDF
+// image alt text). They carry no content, and LLM providers reject a request
+// whose message contains one, so they never leave the tool.
+export function stripNullBytes(text: string): string {
+  return text.replaceAll('\u0000', '')
+}
+
 // Heuristic: is this `toMarkdown` output suspiciously empty for its page count?
 // toMarkdown emits a `### Page N` heading per PDF page; a scanned PDF has the
 // headings but almost no body text under them.
@@ -302,7 +309,9 @@ export function createExtractTextTool<TDeps>(
         // Spill any large extraction to R2 and return a pointer instead of the
         // inline text (transparent to downstream nodes).
         const finalize = (r: ExtractTextResult) => {
-          return spillIfLarge(opts, deps, args, r)
+          const text =
+            typeof r.text === 'string' ? stripNullBytes(r.text) : r.text
+          return spillIfLarge(opts, deps, args, { ...r, text })
         }
         const obj = await opts.getBucket(deps).get(args.source)
         if (!obj) {

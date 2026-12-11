@@ -5,6 +5,7 @@ import {
   looksLikeScannedPdf,
   stripFilenameHeading,
   stripMarkdownMetadata,
+  stripNullBytes,
 } from './extract-text'
 
 // The shape Workers AI `toMarkdown` returns for a PDF.
@@ -111,6 +112,31 @@ describe('transformBytes', () => {
       text: string
     }
     expect(txt.text).toBe('raw')
+  })
+})
+
+describe('stripNullBytes', () => {
+  test('removes NUL bytes and keeps everything else', () => {
+    expect(stripNullBytes('![logo\u0000]()\nbody\u0000')).toBe('![logo]()\nbody')
+  })
+
+  test('the tool output never carries a NUL byte', async () => {
+    const run = createExtractTextTool<null>({
+      getBucket: () => {
+        return {
+          get: async () => ({ arrayBuffer: async () => new ArrayBuffer(4) }),
+        } as unknown as R2Bucket
+      },
+      getAI: () => {
+        return {
+          toMarkdown: async () => {
+            return [{ name: 'a.pdf', data: '![logo\u0000]()\nbody text' }]
+          },
+        } as unknown as Ai
+      },
+    }).build(null) as (args: unknown) => Promise<{ text: string }>
+    const out = await run({ source: 'a.pdf', filename: 'a.pdf' })
+    expect(out.text).toBe('![logo]()\nbody text')
   })
 })
 
