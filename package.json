@@ -55,10 +55,10 @@
     "@autoform/react": "^5.0.0",
     "@cfworker/json-schema": "^4.1.8",
     "@cloudflare/puppeteer": "2.0.1",
-    "@dagrejs/dagre": "^3.1.4",
+    "@dagrejs/dagre": "^3.1.5",
     "@hookform/resolvers": "^7.0.13",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sentry/cloudflare": "^11.26.0",
+    "@sentry/cloudflare": "^11.27.0",
     "@tanstack/react-query": "^5.108.7",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-placeholder": "^3.35.2",
@@ -74,7 +74,7 @@
     "highlight.js": "~11.12.0",
     "jsonata": "^2.3.3",
     "lowlight": "^3.3.0",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.90.0",
     "react-hook-form": "^7.93.0",
     "react-is": "^19.3.1",
     "recharts": "^3.11.3",
@@ -105,6 +105,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "wrangler": "^4.173.0"
+    "wrangler": "^4.173.1"
   }
 }
