@@ -247,7 +247,7 @@ const triggerNodeSchema = baseNode.extend({
 // Ref binding: a tool/agent input value sourced from a prior node's output.
 // `path` is a dotted JSON path inside that node's output (e.g. "documents.0.id").
 // Empty string means "the whole output".
-export const refBindingSchema = z.object({
+const refBindingSchema = z.object({
   kind: z.literal('ref'),
   nodeId: z.string().min(1),
   path: z.string().default(''),

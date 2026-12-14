@@ -34,7 +34,7 @@ import type {
 // to which tenant. The connector itself (server, catalog, enabled tools) stays
 // shared; only the credential is per owner.
 
-export function connectionInfo(
+function connectionInfo(
   row: ConnectorConnectionRow | null,
 ): ConnectorConnectionInfo | null {
   if (!row) return null

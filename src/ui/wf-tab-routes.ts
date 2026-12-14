@@ -135,7 +135,7 @@ export type WfTabGroup =
   | 'feedback'
 
 /** Row order, top to bottom. Rows with no open tabs are omitted entirely. */
-export const WF_TAB_GROUP_ORDER: WfTabGroup[] = [
+const WF_TAB_GROUP_ORDER: WfTabGroup[] = [
   'workflow',
   'agent',
   'run',

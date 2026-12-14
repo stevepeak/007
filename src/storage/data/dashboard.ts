@@ -71,7 +71,7 @@ const MAX_COST_SERIES = 8
 /** Failed runs listed in the errors panel. */
 const RECENT_FAILURE_LIMIT = 10
 
-export type DashboardBucket = 'hour' | 'day'
+type DashboardBucket = 'hour' | 'day'
 
 export type DashboardInput = {
   /** Window start, epoch ms. Defaults to 7 days before `until`. */
@@ -107,7 +107,7 @@ export type DashboardSeries = {
  * estimates with ~a minute of ingest lag; D1 figures are exact. The UI says so,
  * because a silent switch between them would look like the numbers moved.
  */
-export type DashboardSource = 'analytics' | 'db'
+type DashboardSource = 'analytics' | 'db'
 
 export type DashboardStats<TFailure> = DashboardWindow & {
   runs: {
@@ -303,7 +303,7 @@ type RunVolumeRow = {
 }
 
 /** Shape the run-volume group-by into per-workflow series + failure totals. */
-export function foldRunVolume(
+function foldRunVolume(
   rows: RunVolumeRow[],
   window: DashboardWindow,
   source: DashboardSource = 'db',
@@ -463,7 +463,7 @@ export function foldPricedCostRows(
 }
 
 /** Shape the Workflows step group-by into the billing panel's totals + series. */
-export function foldSteps(
+function foldSteps(
   rows: AnalyticsStepsRow[],
   names: Map<string, string>,
   window: DashboardWindow,
@@ -502,7 +502,7 @@ type FeedbackQueueRow = { rating: string; acknowledged: number; count: number }
 type FeedbackTrendRow = { rating: string; ordinal: number; count: number }
 
 /** Queue depth (all time) + the window's up/down trend. */
-export function foldFeedback(
+function foldFeedback(
   queue: FeedbackQueueRow[],
   trend: FeedbackTrendRow[],
   window: DashboardWindow,

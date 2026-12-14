@@ -173,7 +173,7 @@ export function CapabilityBadges({
 
 // `Tabs`/`TabDef` now live with the shared filter-control family in
 // `../filters`; re-exported here so the eval views keep importing from `./shared`.
-export { Tabs, type TabDef } from '../filters'
+export { Tabs } from '../filters'
 
 // Absolute timestamp + the canonical run-status badge live in the shared UI
 // modules; re-exported here so the Evals surfaces keep importing them from one

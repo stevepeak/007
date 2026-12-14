@@ -31,7 +31,7 @@ function sentence(parts: string[], whenEmpty: string): WfChangeSummary {
 
 // Fallback change summary when no model is available: a plain count of
 // structural deltas between the last published version and the graph to publish.
-export function heuristicChangeSummary(
+function heuristicChangeSummary(
   prev: WorkflowGraph | null,
   next: WorkflowGraph,
 ): WfChangeSummary {

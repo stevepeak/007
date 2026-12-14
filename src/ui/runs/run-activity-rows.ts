@@ -28,7 +28,7 @@ import {
 // plain functions of "given this run, what does this node look like?".
 
 /** A node's feed lines, as leaf rows beneath it. */
-export function logLeaves(
+function logLeaves(
   index: RunActivityIndex,
   nodeId: string,
   keyPrefix: string,

@@ -40,8 +40,6 @@ import {
 // Selection state is owned by the caller so it plugs into the existing
 // `patch({ toolIds, deferredToolIds, disabledToolIds })` flow.
 
-export type { ToolSelection } from './tool-selection'
-
 export type ToolPickerProps = {
   /** All AI tools available to select from (already filtered to `ai-tool`). */
   tools: ToolOption[]

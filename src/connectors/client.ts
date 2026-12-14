@@ -74,7 +74,7 @@ export class McpTransportError extends Error {
 }
 
 /** A tool reported `isError`, i.e. the call ran and failed on the server. */
-export class McpToolCallError extends Error {
+class McpToolCallError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'McpToolCallError'

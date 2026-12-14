@@ -24,8 +24,8 @@ export type WfBadgeProps = { children: ReactNode; className?: string }
 export type WfInputProps = InputHTMLAttributes<HTMLInputElement>
 export type WfLabelProps = LabelHTMLAttributes<HTMLLabelElement>
 export type WfTextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>
-export type WfSelectProps = SelectHTMLAttributes<HTMLSelectElement>
-export type WfCheckboxProps = InputHTMLAttributes<HTMLInputElement>
+type WfSelectProps = SelectHTMLAttributes<HTMLSelectElement>
+type WfCheckboxProps = InputHTMLAttributes<HTMLInputElement>
 
 export type WfComponents = {
   Button: FC<WfButtonProps>

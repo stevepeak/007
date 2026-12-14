@@ -25,7 +25,7 @@ function validatorFor(schema: Record<string, unknown>): z.ZodType {
 }
 
 /** Checks `input` against the agent's input schema. */
-export function parseStructuredInput(args: {
+function parseStructuredInput(args: {
   schema: Record<string, unknown>
   input: unknown
 }): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
@@ -59,7 +59,7 @@ export function structuredSpawnSchema(
  * run-level variable) substituted, or — when the author wrote none — the input
  * object itself as JSON.
  */
-export function renderStructuredTurn(args: {
+function renderStructuredTurn(args: {
   config: StructuredConfig
   input: Record<string, unknown>
   vars: Record<string, string | undefined>

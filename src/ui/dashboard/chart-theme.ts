@@ -19,7 +19,7 @@ import type { WfDashboardBucket } from '../../server/protocol'
 // an automatic flip.
 
 /** Categorical slots, in fixed order. Never cycled, never extended. */
-export const SERIES_COLORS = [
+const SERIES_COLORS = [
   '#2a78d6', // blue
   '#eb6834', // orange
   '#1baf7a', // aqua
@@ -31,7 +31,7 @@ export const SERIES_COLORS = [
 ] as const
 
 /** De-emphasis gray for the folded "Other" series — never a categorical slot. */
-export const OTHER_COLOR = '#898781'
+const OTHER_COLOR = '#898781'
 
 /**
  * Reserved state colors. Never reused as a series hue, and always shipped with

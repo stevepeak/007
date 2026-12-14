@@ -381,7 +381,7 @@ export async function recordedUpdate<T>(args: {
 
 // A handler may be sync or async — the dispatcher always awaits its result
 // (`await` on a non-promise is a no-op), so this covers both.
-export type MaybePromise<T> = T | Promise<T>
+type MaybePromise<T> = T | Promise<T>
 
 // The dispatcher reaches handlers by string key, so it needs a shape-agnostic
 // call signature. `HandlerCtx<keyof WfDataClient>` gives `params` as the UNION
@@ -396,7 +396,7 @@ export type HandlerFn = (c: HandlerCtx) => unknown
 // runtime surprise the client only discovers on the wire. Methods the protocol
 // types as `void` discard their return over the wire, so those may hand back
 // anything (several return `{ ok: true }` for readability at the call site).
-export type HandlerResult<T> = [T] extends [void] ? unknown : T
+type HandlerResult<T> = [T] extends [void] ? unknown : T
 export type WfHandlers = {
   [K in keyof WfDataClient]: (
     c: HandlerCtx<K>,

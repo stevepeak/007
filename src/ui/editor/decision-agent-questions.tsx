@@ -64,13 +64,13 @@ export function isDerivedKey(key: string, label: string): boolean {
 }
 
 /** A fresh question id: `answer`, `answer_2`, … */
-export function nextQuestionId(
+function nextQuestionId(
   existing: readonly DecisionAgentQuestion[],
 ): string {
   return keyFromLabel('answer', new Set(existing.map((q) => q.id)))
 }
 
-export function newDecisionQuestion(
+function newDecisionQuestion(
   existing: readonly DecisionAgentQuestion[],
 ): DecisionAgentQuestion {
   return {

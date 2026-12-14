@@ -24,7 +24,7 @@ import { slugify } from './slug'
 import { stableStringify } from './stable-stringify'
 
 /** Namespace every connector tool id carries. */
-export const CONNECTOR_TOOL_PREFIX = 'mcp'
+const CONNECTOR_TOOL_PREFIX = 'mcp'
 
 /**
  * Legal connector id / slug: lowercase alphanumerics and dashes. Constrained
@@ -52,14 +52,6 @@ export function connectorToolId(connectorId: string, toolName: string): string {
   return `${CONNECTOR_TOOL_PREFIX}:${connectorId}:${toolName}`
 }
 
-/**
- * The id that attaches a WHOLE connector to an agent — `mcp:<connectorId>:*`.
- * A connector is one kind of tool group; see {@link groupWildcardToolId}.
- */
-export function connectorWildcardToolId(connectorId: string): string {
-  return groupWildcardToolId(connectorGroup(connectorId))
-}
-
 // Tool groups.
 //
 // A group is the prefix of a tool id up to its last structural `:` — a
@@ -73,7 +65,7 @@ export function connectorWildcardToolId(connectorId: string): string {
 // follow {@link CONNECTOR_ID_PATTERN}.
 
 /** The group a connector's tools share — `mcp:<connectorId>`. */
-export function connectorGroup(connectorId: string): string {
+function connectorGroup(connectorId: string): string {
   return `${CONNECTOR_TOOL_PREFIX}:${connectorId}`
 }
 

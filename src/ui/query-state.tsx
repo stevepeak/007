@@ -14,7 +14,7 @@ import { cn } from './cn'
 //     page's own grid (a sibling) shows the data.
 
 /** The react-query fields this wrapper reads (a full query result satisfies it). */
-export type QueryLike<T> = {
+type QueryLike<T> = {
   isLoading: boolean
   error: unknown
   data: T | null | undefined

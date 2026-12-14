@@ -289,7 +289,7 @@ export async function spawnFailureHandlerRun(
  * `resolveIdentity` reads off the bound input — field by field, so a trigger
  * that only knows its subject still inherits the caller's correlation and actor.
  */
-export function calleeRunContext(
+function calleeRunContext(
   args: Pick<
     SpawnCalleeRunArgs,
     'entry' | 'triggers' | 'triggerInput' | 'runContext'

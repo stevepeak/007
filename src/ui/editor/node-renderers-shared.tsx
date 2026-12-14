@@ -402,7 +402,7 @@ export function NodeCard({
 // A minimal one-row pill for the iteration bookends (the `Item` start and
 // `Result` output). No uppercase kind row / subtitle — it stays tight inside the
 // iteration container instead of reading as a bulky card.
-export function NodePill({
+function NodePill({
   kind,
   label,
   selected,
@@ -529,7 +529,7 @@ export function handleTop(i: number, count: number): string {
 
 // Two source handles, one per condition. Used by the Branch renderer — it
 // routes yes/no.
-export function DecisionHandles() {
+function DecisionHandles() {
   return (
     <>
       <RouteHandle id="yes" label="Yes" top="35%" color="rgb(34, 197, 94)" />
@@ -565,9 +565,9 @@ export function branchConditionLabel(config: {
 // per-case handles) stay hand-written — folding them in would need render-prop
 // escape hatches that read worse than the explicit component.
 
-export type NodeSourceKind = 'single' | 'decision' | 'none'
+type NodeSourceKind = 'single' | 'decision' | 'none'
 
-export type NodeAppearance = {
+type NodeAppearance = {
   /** Overrides the kind icon (an agent shows its own icon). */
   icon?: LucideIcon
   /** Color-chip classes wrapping the override icon. */

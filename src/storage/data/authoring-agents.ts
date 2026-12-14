@@ -398,7 +398,7 @@ export function parseStoredAgentConfig(value: unknown): AgentConfig {
  * caller. The two schemas are disjoint, so parsing a decision config as an
  * `AgentConfig` doesn't degrade, it throws; the kind is what picks.
  */
-export function parseStoredConfigOfKind(
+function parseStoredConfigOfKind(
   kind: WfAgentKind,
   value: unknown,
 ): AnyAgentConfig {

@@ -7,7 +7,7 @@ import type { WfRunStepDTO } from '../../server/protocol'
 // `undefined`, `''`, `[]` and `{}` carry no data worth a section.
 
 /** The step's node has started but not settled. */
-export function isStepInFlight(status: string): boolean {
+function isStepInFlight(status: string): boolean {
   return status === 'running' || status === 'queued'
 }
 

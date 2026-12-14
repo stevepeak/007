@@ -16,11 +16,7 @@ export type { WfAgentKind } from '../engine/agent-kind'
 export type {
   AnyAgentConfig,
   DecisionAgentConfig,
-  DecisionAgentQuestion,
-  DecisionRule,
-  DecisionRuleCondition,
 } from '../engine/decision-agent-schema'
-export type { DecisionAgentResult } from '../engine/decision-agent'
 
 export type WfAgentSummary = {
   id: string
@@ -290,7 +286,7 @@ export type AgentPreviewResult = {
 }
 
 /** A workflow that points at an agent, and how — see {@link WfAgentBlastRadius}. */
-export type WfAgentBlastRadiusRef = {
+type WfAgentBlastRadiusRef = {
   workflowId: string
   workflowName: string
   /** Labels of the published nodes that point at the agent, subgraphs included. */

@@ -44,7 +44,7 @@ export const JUDGE_CONFIDENCE_MAX = 10
 // tool both write through this, and neither gains from a discriminator it would
 // have to restate.
 
-export const decisionExpectationSchema = z.object({
+const decisionExpectationSchema = z.object({
   /** The question this grades, by the id the agent declares. */
   questionId: z.string().min(1),
   /** `boolean`: the expected side of the question's own threshold. */
@@ -192,7 +192,7 @@ export function describeCheckVocabulary(): string[] {
 }
 
 /** The subjective check types — the ones that need a provider to reach a verdict. */
-export const JUDGE_CHECK_TYPES = ['decision_judge'] as const
+const JUDGE_CHECK_TYPES = ['decision_judge'] as const
 export type JudgeCheckType = (typeof JUDGE_CHECK_TYPES)[number]
 
 /**
@@ -294,7 +294,7 @@ export type SeededMessage = z.infer<typeof seededMessageSchema>
 const sampleContextSchema = z.record(z.string(), z.string()).optional()
 
 /** A Sample's input for a `task` agent — the values its `${vars}` resolve to. */
-export const taskInputSchema = z.object({
+const taskInputSchema = z.object({
   kind: z.literal('task'),
   /** Values for the target's declared prompt variables, keyed by name. */
   variables: z.record(z.string(), z.string()).default({}),
@@ -307,7 +307,7 @@ export const taskInputSchema = z.object({
  * only the model's NEXT (final) reply is produced. A conversation agent's system
  * prompt can still interpolate `${vars}`, so `variables` rides along.
  */
-export const conversationInputSchema = z.object({
+const conversationInputSchema = z.object({
   kind: z.literal('conversation'),
   turns: z.array(seededMessageSchema).default([]),
   variables: z.record(z.string(), z.string()).default({}),
@@ -327,7 +327,7 @@ export const conversationInputSchema = z.object({
  * question prompts and yes/no definitions interpolate `${…}` tokens, so a Goal can
  * sweep the same state past a parameterised question.
  */
-export const decisionInputSchema = z.object({
+const decisionInputSchema = z.object({
   kind: z.literal('decision'),
   /** Any JSON value. A string is the common case and reads best in the editor. */
   state: z.unknown(),
@@ -360,7 +360,7 @@ export type EvalFixtures = z.infer<typeof evalFixturesSchema>
 //
 // Write tools are neutralized in BOTH modes — an eval never writes.
 
-export const evalToolModeSchema = z.enum(['mocked', 'live'])
+const evalToolModeSchema = z.enum(['mocked', 'live'])
 export type EvalToolMode = z.infer<typeof evalToolModeSchema>
 
 /** How ONE tool behaves for a Sample. */

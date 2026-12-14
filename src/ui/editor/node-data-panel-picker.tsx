@@ -9,7 +9,7 @@ import {
 // as an unpickable HEADER when something inside it fits — otherwise `data.count`
 // would be unreachable just because `data` is an object and the input wants a
 // number.
-export type PickRow = {
+type PickRow = {
   field: DataField
   pickable: boolean
   children: PickRow[]

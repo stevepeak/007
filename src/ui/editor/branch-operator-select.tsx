@@ -11,7 +11,7 @@ import { Popover } from '../popover'
 // in should be the width of a symbol, not of the widest operator name. The name
 // still appears beside the glyph in the open list, which is where the author is
 // actually choosing.
-export const BRANCH_OPERATOR_META: Record<
+const BRANCH_OPERATOR_META: Record<
   BranchOperator,
   { glyph: string; label: string }
 > = {

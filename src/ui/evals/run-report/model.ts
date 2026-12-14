@@ -59,17 +59,17 @@ export const STATUS_RANK: Record<string, number> = { fail: 0, error: 1, pass: 2 
 // `mean` and `cellKey` live in `eval/report.ts` with the rest of the report's
 // arithmetic, so the console and `get_eval_run` compute the same numbers. Kept
 // re-exported here because this module is where the UI already imports them from.
-export { cellKey, mean } from '../../../eval/report'
+export { cellKey } from '../../../eval/report'
 
 /** A row whose nearest judge call landed within this of its line. */
-export const BORDERLINE_BAND = 0.1
+const BORDERLINE_BAND = 0.1
 
 export function isBorderline(row: ResultRow): boolean {
   return row.margin != null && row.margin <= BORDERLINE_BAND
 }
 
 /** See {@link ResultRow.margin}. */
-export function judgeMargin(
+function judgeMargin(
   checks: EvalCheck[],
   results: WfEvalResultDTO['checkResults'],
 ): number | null {

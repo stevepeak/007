@@ -51,7 +51,7 @@ export function armTotalBudget(budget: ModelBudget | undefined): BudgetGuard {
 
 /** Marks a total-budget overrun so the dispatch can fail the run rather than
  * retry it. Set on the error as it leaves this module. */
-export const TOTAL_BUDGET_OVERRUN = 'wfTotalBudgetOverrun'
+const TOTAL_BUDGET_OVERRUN = 'wfTotalBudgetOverrun'
 
 /** Marks an agent that finished its loop without writing any answer text. Like
  * a budget overrun, retrying it just repeats the same expensive dead end. */
@@ -71,7 +71,7 @@ export function markNoOutput(err: Error): Error {
 
 /** Carries the trace a generation built before it threw, so the failed step
  * records the turns that led to the failure rather than an empty `meta`. */
-export const PARTIAL_META = 'wfPartialMeta'
+const PARTIAL_META = 'wfPartialMeta'
 
 /** Attach `meta` to a thrown value. A non-object throw can't carry it.
  * Non-enumerable, so an error serializer never dumps the whole trace. */
@@ -180,7 +180,7 @@ export async function runGuarded<T>(
 
 /** A watchdog firing — ours (total budget) or the AI SDK's (per round-trip,
  * per tool). Both surface as a `TimeoutError`-named DOMException. */
-export function isTimeoutError(err: unknown): boolean {
+function isTimeoutError(err: unknown): boolean {
   return (
     err != null &&
     typeof err === 'object' &&

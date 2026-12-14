@@ -44,10 +44,7 @@ import { runContextFor } from './run-context'
 
 // Re-export the extracted helpers so every symbol that historically lived in
 // this module stays importable from `./graph-workflow-dispatch`.
-export {
-  AI_STEP_OPTS,
-  DEFAULT_STEP_OPTS,
-} from './graph-workflow-dispatch-step-opts'
+
 export { notifyHost, stepDo } from './graph-workflow-dispatch-step'
 export { reportToParent } from './graph-workflow-dispatch-callee'
 export type { RunCtx } from './graph-workflow-dispatch-run-ctx'

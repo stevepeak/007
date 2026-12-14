@@ -79,7 +79,7 @@ export async function buildAgentMessages(args: {
 // non-array falls back to the implicit primary-input path in the caller. As with
 // prompt vars, a `rehydrate` reads back a value spilled to blob storage upstream.
 // Returns undefined when no binding is set (legacy implicit behavior applies).
-export async function resolveConversation(
+async function resolveConversation(
   node: AgentNode,
   nodeOutputs: Map<string, unknown>,
   rehydrate?: (value: unknown) => Promise<unknown>,

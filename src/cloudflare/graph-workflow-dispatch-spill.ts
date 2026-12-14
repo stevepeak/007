@@ -48,7 +48,7 @@ type BoundaryContext = Omit<BlobSpillContext, 'path'>
  * pointer, its preview, and the rest of the step envelope (the node's buffered
  * log entries, its meta) still fit.
  */
-export const DEFAULT_SPILL_THRESHOLD_BYTES = 128 * 1024
+const DEFAULT_SPILL_THRESHOLD_BYTES = 128 * 1024
 
 /**
  * The size at which we stop trying and say so. Spilling replaces oversized

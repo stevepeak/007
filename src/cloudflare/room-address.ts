@@ -7,9 +7,9 @@ import type { RunRoom } from './run-room'
 // is the one place that does.
 
 /** The jurisdictions Cloudflare accepts for a Durable Object namespace. */
-export const RUN_ROOM_JURISDICTIONS = ['eu', 'fedramp'] as const
+const RUN_ROOM_JURISDICTIONS = ['eu', 'fedramp'] as const
 
-export type RunRoomJurisdiction = (typeof RUN_ROOM_JURISDICTIONS)[number]
+type RunRoomJurisdiction = (typeof RUN_ROOM_JURISDICTIONS)[number]
 
 export interface RunRoomBindings {
   RUN_ROOM: DurableObjectNamespace<RunRoom>

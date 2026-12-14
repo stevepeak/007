@@ -39,12 +39,8 @@ import { buildStateRows, interleaveStateRows } from './run-activity-state-rows'
 // list while the children are still working rather than once the loop settles.
 
 export type {
-  ActivityGroupRow,
-  ActivityLogRow,
   ActivityNodeRow,
-  ActivityRow,
   ActivityStateRow,
-  ActivityStatus,
   ActivityTopRow,
   FlatRow,
   IterationMeta,

@@ -14,7 +14,7 @@ import type { ToolRegistry } from './tool-registry'
 
 export type Deps = { subject: string }
 
-export const toolRegistry: ToolRegistry<Deps> = new Map([
+const toolRegistry: ToolRegistry<Deps> = new Map([
   [
     'boom',
     {

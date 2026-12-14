@@ -163,8 +163,6 @@ export function useDeleteEvalRow(setId: string) {
 export {
   DEFAULT_EVAL_CONCURRENCY,
   EVAL_CONCURRENCY_CHOICES,
-  type EvalMatrixModel,
-  type EvalMatrixPrompt,
   type RunEvalInput,
 } from '../eval/run-eval'
 

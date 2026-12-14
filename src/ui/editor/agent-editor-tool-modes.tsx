@@ -35,7 +35,7 @@ export function defaultsToLive(tool: ToolOption): boolean {
 }
 
 /** Does running this tool for real risk changing data / billing a call? */
-export function isRiskyLive(tool: ToolOption): boolean {
+function isRiskyLive(tool: ToolOption): boolean {
   return tool.sideEffect !== 'read'
 }
 

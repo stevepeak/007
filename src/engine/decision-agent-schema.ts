@@ -64,9 +64,9 @@ export type DecisionAgentChoice = z.infer<typeof decisionAgentChoiceSchema>
  * options" far better than a union mismatch can.
  */
 /** The most levels a scale question may have — a decision provider's limit. */
-export const MAX_SCALE_LEVELS = 10
+const MAX_SCALE_LEVELS = 10
 /** The most options a category question may have — a decision provider's limit. */
-export const MAX_CATEGORY_OPTIONS = 255
+const MAX_CATEGORY_OPTIONS = 255
 
 const decisionAgentQuestionObjectSchema = z.object({
   // Stable identity: the key the answer lands under (`answers.<id>`), what a
@@ -99,7 +99,7 @@ const decisionAgentQuestionObjectSchema = z.object({
  * model and the editor shows exactly the text that is sent. Stored rows are not
  * rewritten; the next save writes the new shape.
  */
-export function upgradeLegacyDecisionQuestion(value: unknown): unknown {
+function upgradeLegacyDecisionQuestion(value: unknown): unknown {
   if (value == null || typeof value !== 'object' || !('considerations' in value)) {
     return value
   }

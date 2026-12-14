@@ -5,7 +5,7 @@ import { join, relative, sep } from 'node:path'
 // and `docs.test.ts`, which checks the embedded copy is current. Never imported
 // at run time: the served docs come from `sources.generated.ts`.
 
-export const TOPICS_DIR = join(import.meta.dirname, 'topics')
+const TOPICS_DIR = join(import.meta.dirname, 'topics')
 
 /** Every topic file, keyed by its id (path under `topics/`, no extension). */
 export function readTopicSources(): Record<string, string> {

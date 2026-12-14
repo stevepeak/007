@@ -44,7 +44,7 @@ import { type SubAgentRunCtx, synthesizeDelegationTools } from './sub-agent'
 // in `agent-inputs.ts` and the model loop (+ its result/meta types) in
 // `agent-generation.ts`. Re-export the pieces `sub-agent.ts` and external
 // consumers import from here so those import paths are unchanged.
-export { coerceToMessages, runAgentGeneration, stepAgentVersion }
+export { coerceToMessages, stepAgentVersion }
 export type {
   AgentNodeMeta,
   AgentNodeResult,

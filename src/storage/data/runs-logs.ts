@@ -414,7 +414,7 @@ export async function recordRunStateChange(
  * with a wide iteration — emits thousands of rows, and the run viewer re-reads
  * the whole feed every 1.5s while it's live.
  */
-export const RUN_LOG_READ_LIMIT = 500
+const RUN_LOG_READ_LIMIT = 500
 
 /**
  * The run's log feed for the run viewer (loaded once, then polled while the run

@@ -74,7 +74,6 @@ export {
   isFatalAgentError,
   isTotalBudgetOverrun,
   partialMetaOf,
-  TOTAL_BUDGET_OVERRUN,
 } from './agent-generation-guard'
 export { stepAgentVersion } from './agent-generation-types'
 export type {

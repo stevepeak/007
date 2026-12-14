@@ -253,7 +253,7 @@ function pickAgentConfig<TConfig extends Record<string, unknown>>(args: {
  * place the guard is, beats a cast at every field read below it. Exported so
  * the eval tools can make the same narrowing after the same check.
  */
-export function asGenerationDetail(detail: {
+function asGenerationDetail(detail: {
   draft: { config: AnyAgentConfig } | null
   currentVersion: { config: AnyAgentConfig } | null
 }): {

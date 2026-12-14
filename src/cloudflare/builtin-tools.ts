@@ -89,7 +89,7 @@ async function storeDocument(
 }
 
 /** The built-in registry entries, bound to the binding contract above. */
-export function builtinToolEntries<TDeps>(): ToolRegistryEntry<TDeps>[] {
+function builtinToolEntries<TDeps>(): ToolRegistryEntry<TDeps>[] {
   return [
     createExtractTextTool<TDeps>({
       getBucket: (deps) => binding(deps, 'UPLOADS'),

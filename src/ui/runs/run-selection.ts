@@ -55,7 +55,7 @@ export function canSpawnChildRuns(graph: WorkflowGraph | null): boolean {
 }
 
 /** Find a node anywhere in the graph, including inside an iteration subgraph. */
-export function findNode(
+function findNode(
   graph: WorkflowGraph,
   id: string,
 ): { node: WorkflowNode; parentIterationId: string | null } | null {
@@ -73,7 +73,7 @@ export function findNode(
  * The number of items an iteration node fanned out over, read from its recorded
  * step meta. 0 when the node never ran or isn't an iteration.
  */
-export function iterationItemCount(
+function iterationItemCount(
   step: WfRunStepDTO | null | undefined,
 ): number {
   return readIterationTotal(step?.meta) ?? 0

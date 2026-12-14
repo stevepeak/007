@@ -8,12 +8,6 @@ import {
 import { BinaryConfig } from './eval-check-config-binary'
 import { DecisionJudgeConfig } from './eval-check-config-decision'
 
-export {
-  defaultCheck,
-  familyOf,
-  type CheckFamily,
-} from './eval-check-config-shared'
-
 // The body of an expanded Check row — the fields for whichever family the check
 // is in. The family itself is chosen by the toggle in the row's header, and the
 // row is the card, so there's no picker and no step chrome here: this is only

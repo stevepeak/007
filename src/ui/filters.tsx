@@ -234,7 +234,7 @@ export function Tabs({
 
 // ── FilterPill ────────────────────────────────────────────────────────────────
 
-export type FilterPillOption = {
+type FilterPillOption = {
   value: string
   label: string
   /**

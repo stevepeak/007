@@ -195,7 +195,7 @@ export function AgentBudgetSection({
  * hard provider error with no tradeoff to tune, so it's always on in the engine
  * and deliberately has no control — see `contextLength` in `agent-generation.ts`.
  */
-export function TokenBudgetField({
+function TokenBudgetField({
   value,
   onChange,
   maxTurns,
@@ -469,7 +469,7 @@ function BudgetDetail({
  * that growth instead — so this field only asks for the part a human can answer:
  * how much room your answers need.
  */
-export function AnswerReserveField({
+function AnswerReserveField({
   value,
   onChange,
   contextLength,

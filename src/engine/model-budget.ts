@@ -33,7 +33,7 @@ export const STEP_TIMEOUT_SLACK_MS = 3 * 60_000
  * `execution.timeoutMs` keeps most of its time. A flat 3-minute slack would
  * turn a declared 3-minute timeout into the 30s floor.
  */
-export const STEP_TIMEOUT_SLACK_FRACTION = 1 / 4
+const STEP_TIMEOUT_SLACK_FRACTION = 1 / 4
 
 /**
  * Ceiling for a single model round-trip. Observed latency is wildly variable —

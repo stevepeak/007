@@ -26,17 +26,17 @@ export type TimelineSegmentKind =
   'waiting' | 'thinking' | 'generating' | 'model' | 'tools'
 
 /** A span of time, in ms offsets from the timeline's origin. */
-export type TimelineSpan = { startMs: number; endMs: number }
+type TimelineSpan = { startMs: number; endMs: number }
 
 export type TimelineSegment = TimelineSpan & { kind: TimelineSegmentKind }
 
-export type TimelineToolCall = TimelineSpan & {
+type TimelineToolCall = TimelineSpan & {
   toolCallId: string
   toolName: string
   failed: boolean
 }
 
-export type TimelineTurn = TimelineSpan & {
+type TimelineTurn = TimelineSpan & {
   /** Zero-based position in `meta.steps`. */
   index: number
   segments: TimelineSegment[]

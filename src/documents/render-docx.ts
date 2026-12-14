@@ -29,7 +29,6 @@ import {
   Packer,
   PageBreak,
   Paragraph,
-  type ParagraphChild,
   Table,
   TableCell,
   TableRow,
@@ -511,6 +510,3 @@ export async function renderDocx(
 
   return new Uint8Array(await Packer.toArrayBuffer(doc))
 }
-
-/** Re-exported so a host block renderer can build runs the same way we do. */
-export type { ParagraphChild }

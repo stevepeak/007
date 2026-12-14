@@ -54,7 +54,7 @@ export interface VersionedEntityConfig<
   payloadKey: string
 }
 
-export interface SeedInput<Payload> {
+interface SeedInput<Payload> {
   ownerId: string
   payload: Payload
   createdBy?: string | null
@@ -62,7 +62,7 @@ export interface SeedInput<Payload> {
   versionExtra?: Record<string, unknown>
 }
 
-export interface PublishInput<Payload> {
+interface PublishInput<Payload> {
   ownerId: string
   payload: Payload
   publishedBy?: string | null

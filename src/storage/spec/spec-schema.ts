@@ -104,7 +104,7 @@ export type WorkflowSpec = z.infer<typeof workflowSpecSchema>
 
 // One eval row (Sample). Its JSON payloads are re-validated by `upsertEvalRow`
 // on import, so they stay opaque in the spec.
-export const evalRowSpecSchema = z.object({
+const evalRowSpecSchema = z.object({
   name: z.string().min(1),
   description: z.string().nullish(),
   /** The target-shaped input — see EvalSampleInput. */

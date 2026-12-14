@@ -45,12 +45,12 @@ export type RunSubAgent = (
 ) => Promise<SpawnRunResult>
 
 /** The public target shape a handle reports back to the model. */
-export type SpawnTargetRef = { kind: SubAgentTarget['kind']; id: string }
+type SpawnTargetRef = { kind: SubAgentTarget['kind']; id: string }
 
 export type SpawnAccepted = { spawnId: string; target: SpawnTargetRef }
 export type SpawnRejected = { error: string }
 
-export type JoinCompleted = {
+type JoinCompleted = {
   spawnId: string
   target: SpawnTargetRef
   status: 'completed' | 'failed'
@@ -59,7 +59,7 @@ export type JoinCompleted = {
   reason?: string
   error?: string
 }
-export type JoinPending = { spawnId: string; target: SpawnTargetRef }
+type JoinPending = { spawnId: string; target: SpawnTargetRef }
 export type JoinResult = {
   completed: JoinCompleted[]
   /** Still-running sub-runs when a stop signal short-circuited the join. */

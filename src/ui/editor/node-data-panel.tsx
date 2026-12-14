@@ -8,17 +8,13 @@
 export { useIoMaps } from './node-data-panel-shared'
 export {
   NodeInputsPanel,
-  type NodeInputsPanelProps,
 } from './node-data-panel-inputs'
 export {
   DataRefField,
-  type DataRefFieldProps,
 } from './node-data-panel-ref-field'
 export {
   IterationListField,
-  type IterationListFieldProps,
 } from './node-data-panel-iteration'
 export {
   AccessibleDataView,
-  type AccessibleDataViewProps,
 } from './node-data-panel-data-view'

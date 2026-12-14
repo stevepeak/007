@@ -15,7 +15,7 @@ import { RemoteIcon } from '../tool-icon'
 
 export type ConnectionTone = 'connected' | 'expired' | 'error' | 'absent'
 
-export function connectionTone(
+function connectionTone(
   connection: ConnectorConnectionInfo | null,
 ): ConnectionTone {
   if (!connection) return 'absent'
@@ -39,7 +39,7 @@ const TONE_ICONS: Record<ConnectionTone, ReactNode> = {
 }
 
 /** The one-line status label, including who we're connected as. */
-export function connectionLabel(
+function connectionLabel(
   connection: ConnectorConnectionInfo | null,
 ): string {
   if (!connection) return 'Not connected'

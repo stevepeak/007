@@ -30,7 +30,7 @@
  *   {@link hashEvalSnapshot} SHA-256s this output into a hash that is already
  *   persisted and compared across runs, so its wire format is frozen.
  */
-export type UndefinedMode = 'drop' | 'literal'
+type UndefinedMode = 'drop' | 'literal'
 
 export type StableStringifyOptions = {
   /** Defaults to `'drop'` — the right answer for "did the meaning change?". */

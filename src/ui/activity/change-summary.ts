@@ -42,7 +42,7 @@ export function changeVerb(change: WfChangeDTO): string {
   }
 }
 
-export function changeNoun(change: WfChangeDTO): string {
+function changeNoun(change: WfChangeDTO): string {
   return KIND_NOUNS[change.entityKind]
 }
 

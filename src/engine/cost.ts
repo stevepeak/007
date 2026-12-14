@@ -148,7 +148,7 @@ export function countAgentToolCalls(args: {
  * `usage`. `questionIds` is the discriminator: it is the one key only a decision
  * step writes, so nothing else can be mistaken for one.
  */
-export function asDecisionMeta(
+function asDecisionMeta(
   meta: unknown,
 ): { modelId?: string; usage?: { inputTokens?: number; outputTokens?: number } } | null {
   if (

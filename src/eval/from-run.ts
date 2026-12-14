@@ -70,7 +70,7 @@ export type RunAgentStep = {
 }
 
 /** What the target agent's own contract says a Sample for it must look like. */
-export type RunDraftTarget = {
+type RunDraftTarget = {
   inputKind: 'task' | 'conversation'
   inputVariables: string[]
 }

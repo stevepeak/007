@@ -11,7 +11,7 @@ export { allNodes }
 
 // Distinct non-empty values a per-node `pick` yields across the graph (incl.
 // iteration subgraphs) — the shared walk behind the id collectors below.
-export function distinctFromNodes(
+function distinctFromNodes(
   graph: WorkflowGraph,
   pick: (node: WorkflowGraph['nodes'][number]) => string | undefined,
 ): string[] {

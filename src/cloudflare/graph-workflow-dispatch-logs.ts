@@ -24,7 +24,7 @@ import { DEFAULT_STEP_OPTS } from './graph-workflow-dispatch-step-opts'
 // The bookend builders moved to `engine/run-log-entries` once the inline
 // backend needed them too. Re-exported here so this module stays the one import
 // site for the durable backend's dispatch.
-export { nodeLabel, startEntryOf }
+export { nodeLabel }
 
 /**
  * A sink entry as a persistable row, with the node's own identity filled in for
@@ -37,7 +37,7 @@ export { nodeLabel, startEntryOf }
  * `wf_run_log` as a feed line the viewer orders or renders differently
  * depending on which path wrote it.
  */
-export function logRow(
+function logRow(
   node: ExecutableNode,
   seq: number,
   e: RunLogEntry,
@@ -71,7 +71,7 @@ export function logRowOf(e: RunLogEntry): WfRunLogRow {
  * rest. Exported so the dispatch and the record step can't answer it
  * differently.
  */
-export function ownsItsDurableSteps(node: ExecutableNode): boolean {
+function ownsItsDurableSteps(node: ExecutableNode): boolean {
   return node.kind === 'iteration' || node.kind === 'workflow'
 }
 

@@ -15,7 +15,6 @@ export type {
   CheckTree,
   DecisionExpectation,
   EvalCheck,
-  EvalCheckType,
   EvalFixtures,
   EvalMatch,
   EvalRowSnapshot,
@@ -33,14 +32,9 @@ export type {
 // pulls in only zod, so this stays safe for the browser bundle.
 export {
   BINARY_CHECK_TYPES,
-  hasJudgeChecks,
   isJudgeCheck,
-  JUDGE_CHECK_TYPES,
-  EVAL_CHECK_TYPES,
   evalMatchSchema,
-  evalSampleLayer,
   JUDGE_CONFIDENCE_MAX,
-  toolFixtures,
   toolSetting,
   withToolSetting,
   defaultEvalTools,

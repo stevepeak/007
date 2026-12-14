@@ -65,7 +65,7 @@ export class ConnectorAuthError extends Error {
   }
 }
 
-export type ConnectorDiscovery = {
+type ConnectorDiscovery = {
   /** The AS base URL the grant endpoints belong to. */
   authorizationServerUrl: string
   metadata: AuthorizationServerMetadata | undefined
@@ -82,7 +82,7 @@ export type ConnectorDiscovery = {
  * the authorization server), falling back to treating the MCP server's own
  * origin as the issuer — which is what servers that predate RFC 9728 expect.
  */
-export async function discoverConnectorAuth(
+async function discoverConnectorAuth(
   serverUrl: string,
 ): Promise<ConnectorDiscovery> {
   let resourceMetadata: OAuthProtectedResourceMetadata | undefined

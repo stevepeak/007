@@ -48,7 +48,7 @@ export interface RunRecorder {
  * Centralized so all three backends (in-process executor, iteration subgraph,
  * Cloudflare workflow) persist the identical shape and can't drift.
  */
-export function recordedBranchResult(result: {
+function recordedBranchResult(result: {
   branchResult?: string
   branchReasoning?: string
 }): { result: string; reasoning: string } | null {

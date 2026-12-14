@@ -14,7 +14,7 @@ import type {
 // redacted, because a redacted secret in a JSON payload is still a secret one
 // screenshot away from being a real one.
 
-export type { WfConnectionStatus, WfConnectorAuthKind, WfConnectorTransport }
+export type { WfConnectorAuthKind, WfConnectorTransport }
 
 /** How a connector's credential currently stands. */
 export type ConnectorConnectionInfo = {

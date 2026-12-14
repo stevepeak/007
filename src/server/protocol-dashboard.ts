@@ -31,7 +31,7 @@ export type WfDashboardSeries = {
  * Analytics Engine: sampled estimates with ~a minute of ingest lag, and priced
  * when the tokens were spent. `db` figures are exact and re-priced on read.
  */
-export type WfDashboardSource = 'analytics' | 'db'
+type WfDashboardSource = 'analytics' | 'db'
 
 export type WfDashboardResult = {
   /** The window actually queried; the server clamps what the client asks for. */

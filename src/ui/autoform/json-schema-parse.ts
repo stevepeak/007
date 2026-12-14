@@ -6,7 +6,7 @@ import type { FieldKind } from './json-schema-helpers'
 
 // Convert one JSON Schema property into an AutoForm ParsedField. `order`
 // preserves the schema's property order through AutoForm's stable sort.
-export function parseField(
+function parseField(
   key: string,
   raw: unknown,
   required: boolean,

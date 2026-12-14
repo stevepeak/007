@@ -54,7 +54,7 @@ export type NodeSelection = {
  * the whole component was dropped from optimization. Out here it is also
  * testable without a canvas.
  */
-export function resolveSelection(
+function resolveSelection(
   graph: WorkflowGraph,
   selectedId: string | null,
 ): NodeSelection | null {

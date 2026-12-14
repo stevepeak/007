@@ -35,7 +35,7 @@ import {
  * `extent: 'parent'` on every subsequent drag, but not on the frame where the
  * node joins — without this a node dropped half-over the edge renders outside it.
  */
-export function clampInside(
+function clampInside(
   rel: { x: number; y: number },
   node: { width?: number; height?: number } | undefined,
   container: { width?: number; height?: number } | undefined,

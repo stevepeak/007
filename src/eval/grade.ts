@@ -320,7 +320,7 @@ type PreparedJudge = {
  * `minLevel` isn't one of its levels — so the row reports the author's mistake
  * as that check's error instead of grading it against nothing.
  */
-export function prepareJudge(check: JudgeCheck, id: string): PreparedJudge {
+function prepareJudge(check: JudgeCheck, id: string): PreparedJudge {
   const answer = check.answer ?? 'boolean'
   const choices = (check.choices ?? [])
     .map((c) => c.trim())

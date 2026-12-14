@@ -17,7 +17,7 @@ export function generatedImageKey(imageId: string): string {
   return `images/${imageId}`
 }
 
-export const generateImageInputSchema = z.object({
+const generateImageInputSchema = z.object({
   prompt: z
     .string()
     .min(1)
@@ -34,7 +34,7 @@ export const generateImageInputSchema = z.object({
     .describe('Diffusion steps, 1-8: more is slower and sharper. Default 4.'),
 })
 
-export const generateImageOutputSchema = z.object({
+const generateImageOutputSchema = z.object({
   imageId: z
     .string()
     .describe('The stored image id — pass it to whatever saves or uses it.'),

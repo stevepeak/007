@@ -1006,7 +1006,7 @@ export type ThreadStatus =
  * agent's LATEST PUBLISHED config (like `inputVariables`), so switching the kind
  * on a draft only reaches workflow editors once the agent is published.
  */
-export function agentAcceptsConversation(
+function agentAcceptsConversation(
   node: WorkflowNode,
   maps: IoMaps,
 ): boolean {
@@ -1093,7 +1093,7 @@ function coarseCompatible(want: string, got: string): boolean {
 
 // Depth-first lookup of a field by its dotted `path` (returns the field itself,
 // not just its type — so callers can descend into its children).
-export function findField(
+function findField(
   fields: DataField[],
   path: string,
 ): DataField | undefined {
