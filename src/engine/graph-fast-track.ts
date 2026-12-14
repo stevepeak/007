@@ -1,5 +1,6 @@
 import type { WorkflowGraph } from './graph'
-import { ancestorIds } from './graph-traverse'
+import { buildAdjacency } from './graph-adjacency'
+import { ancestorIdsIn } from './graph-traverse'
 
 // The author-marked priority path.
 //
@@ -18,11 +19,14 @@ import { ancestorIds } from './graph-traverse'
 
 export function fastTrackIds(graph: WorkflowGraph): Set<string> {
   const track = new Set<string>()
+  const adjacency = buildAdjacency(graph)
   for (const edge of graph.edges) {
     if (!edge.fastTrack) continue
     track.add(edge.source)
     track.add(edge.target)
-    for (const id of ancestorIds(graph, edge.target)) track.add(id)
+    for (const id of ancestorIdsIn({ adjacency, nodeId: edge.target })) {
+      track.add(id)
+    }
   }
   return track
 }

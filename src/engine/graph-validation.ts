@@ -2,6 +2,7 @@ import type { z } from 'zod'
 
 import { nodeRefs } from './graph-bindings'
 import { failureHandlerProblems } from './graph-failure-handler'
+import { nodeKindLabel } from './graph-kinds'
 import {
   duplicateNodeIdsDeep,
   graphShapeFacts,
@@ -97,13 +98,6 @@ function checkRefBindings(g: GraphShape, ctx: GraphCheckCtx): void {
       })
     }
   }
-}
-
-function nodeKindLabel(kind: string): string {
-  return kind
-    .split('-')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
 }
 
 // Switch nodes: unique, non-reserved case keys; an outgoing edge per case; and

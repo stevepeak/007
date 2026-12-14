@@ -1,5 +1,6 @@
 import type { WorkflowGraph } from './graph'
-import { ancestorIds } from './graph-traverse'
+import { buildAdjacency } from './graph-adjacency'
+import { ancestorIdsIn } from './graph-traverse'
 
 // Which nodes can influence the run's answer, and which are background work.
 //
@@ -22,7 +23,7 @@ import { ancestorIds } from './graph-traverse'
  * its full structural ancestor closure. Everything else in the graph is
  * background.
  *
- * Uses {@link ancestorIds} (a plain reverse BFS) rather than
+ * Uses {@link ancestorIdsIn} (a plain reverse BFS) rather than
  * `analyzeJoinTopology`'s `ancestorCone`, which deliberately seals at `race`
  * nodes for its own join analysis. A race's producers very much do feed the
  * answer, so sealing there would demote them.
@@ -35,10 +36,13 @@ import { ancestorIds } from './graph-traverse'
  */
 export function answerCriticalIds(graph: WorkflowGraph): Set<string> {
   const critical = new Set<string>()
+  const adjacency = buildAdjacency(graph)
   for (const node of graph.nodes) {
     if (node.kind !== 'output') continue
     critical.add(node.id)
-    for (const id of ancestorIds(graph, node.id)) critical.add(id)
+    for (const id of ancestorIdsIn({ adjacency, nodeId: node.id })) {
+      critical.add(id)
+    }
   }
   for (const node of graph.nodes) {
     if (node.execution?.background) critical.delete(node.id)

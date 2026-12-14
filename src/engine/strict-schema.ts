@@ -43,9 +43,10 @@ import {
   type Schema,
   type Tool,
 } from 'ai'
-import { z } from 'zod'
+import type { z } from 'zod'
 
 import type { JsonSchema } from './agent-output-scan'
+import { zodToJsonSchema } from './to-json-schema'
 
 /**
  * Keywords a strict structured-output schema may not carry. Zod emits these from
@@ -347,11 +348,7 @@ export function toStrictJsonSchema(
   zodType: z.ZodType,
   io: 'input' | 'output' = 'input',
 ): JsonSchema {
-  return strictifyJsonSchema(rawJsonSchema(zodType, io))
-}
-
-function rawJsonSchema(zodType: z.ZodType, io: 'input' | 'output'): JsonSchema {
-  return z.toJSONSchema(zodType, { io, unrepresentable: 'any' })
+  return strictifyJsonSchema(zodToJsonSchema({ schema: zodType, io }))
 }
 
 /**
@@ -367,7 +364,7 @@ export function strictSchema<T>(
   zodType: z.ZodType<T>,
   io: 'input' | 'output' = 'input',
 ): Schema<T> {
-  const original = rawJsonSchema(zodType, io)
+  const original = zodToJsonSchema({ schema: zodType, io })
   const strict = strictifyJsonSchema(original)
   return jsonSchema<T>(strict, {
     validate: (value: unknown) => {

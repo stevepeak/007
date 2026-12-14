@@ -18,8 +18,20 @@ export function toJsonSchema(args: {
 }): JsonSchema | undefined {
   if (!args.schema) return undefined
   try {
-    return z.toJSONSchema(args.schema, { io: args.io, unrepresentable: 'any' })
+    return zodToJsonSchema({ schema: args.schema, io: args.io })
   } catch {
     return undefined
   }
+}
+
+/**
+ * The same conversion, throwing instead of degrading to "no schema". For a
+ * caller that must have a shape to work with (`strict-schema.ts`), where a
+ * silently missing schema would leave the model unconstrained.
+ */
+export function zodToJsonSchema(args: {
+  schema: z.ZodType
+  io: 'input' | 'output'
+}): JsonSchema {
+  return z.toJSONSchema(args.schema, { io: args.io, unrepresentable: 'any' })
 }
