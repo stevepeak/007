@@ -3,6 +3,8 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import type { ModelCatalogEntry, ModelProvider } from '../engine/config'
 import { createWfDb } from '../storage/client'
 import {
+  consumeOauthState,
+  createOauthState,
   getConnector,
   getModelCatalog,
   listChanges,
@@ -10,6 +12,7 @@ import {
   upsertConnector,
 } from '../storage/data'
 import { freshD1 } from '../storage/db-test-helpers'
+import { wfConnectorOauthState } from '../storage/schema-connectors'
 
 import { refreshAllCatalogs } from './catalog-refresh'
 
@@ -127,5 +130,27 @@ describe('refreshAllCatalogs', () => {
     })
     expect(report.connectors).toEqual([])
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  test('purges expired OAuth attempts and keeps live ones', async () => {
+    const db = freshDb()
+    const attempt = (state: string, expiresInMs: number) => ({
+      state,
+      connectorId: 'acme',
+      codeVerifier: 'wfc1.v.v',
+      redirectUri: 'https://app.test/api/wf/connectors/callback',
+      tokenEndpoint: 'https://mcp.example.com/token',
+      expiresAt: new Date(Date.now() + expiresInMs),
+    })
+    await createOauthState(db, attempt('expired', -1000))
+    await createOauthState(db, attempt('live', 60_000))
+    await refreshAllCatalogs({
+      db,
+      env: {},
+      config: { logger: silent, listProviders: () => [] },
+    })
+    const rows = await db.select().from(wfConnectorOauthState)
+    expect(rows.map((r) => r.state)).toEqual(['live'])
+    expect((await consumeOauthState(db, 'live'))?.connectorId).toBe('acme')
   })
 })

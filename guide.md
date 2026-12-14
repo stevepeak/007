@@ -1106,6 +1106,10 @@ export default {
 
 If the Worker already serves other schedules, branch on `controller.cron`.
 
+The same pass also deletes expired connector OAuth attempts
+(`wf_connector_oauth_state` rows a user abandoned mid-connect). They are
+single-use and can never be consumed once expired.
+
 - **It runs wherever the secrets are.** `env` is handed to `fetchModelCatalog`
   and `resolveConnectorSecret`, so the Worker with the cron needs the provider
   API keys and `WF_CONNECTOR_KEY`. With no `fetchModelCatalog` the model half is

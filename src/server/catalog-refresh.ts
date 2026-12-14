@@ -5,6 +5,7 @@ import type { WfDb } from '../storage/client'
 import {
   invalidateModelPriceMap,
   listConnectors,
+  purgeExpiredOauthStates,
   recordChange,
   touchModelProvider,
   upsertModels,
@@ -108,6 +109,14 @@ export async function refreshAllCatalogs<TDeps>(args: {
         })
       }
     }
+  }
+
+  // Connect attempts the user abandoned (closed the tab) leave a single-use
+  // state row behind; once expired it can never be consumed, so drop it here.
+  try {
+    await purgeExpiredOauthStates(db)
+  } catch (err) {
+    logger.error('[wf] catalog refresh: OAuth state purge failed', err)
   }
 
   // Without the key no stored credential can be read, so there is nothing a
