@@ -12,6 +12,7 @@ import { cn } from './cn'
 import { useWfComponents } from './context'
 import { formatTimestamp } from './cost'
 import { DataView } from './data-view'
+import { EmptyState } from './empty-state'
 import {
   useRunToolPreview,
   useToolContextFields,
@@ -282,9 +283,7 @@ function RecentCalls({ toolId }: { toolId: string }) {
         query={{ isLoading, error, data }}
         isEmpty={(calls) => calls?.length === 0}
         empty={
-          <div className="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-sm text-neutral-500">
-            This tool hasn&apos;t been called in any run yet.
-          </div>
+          <EmptyState message="This tool hasn't been called in any run yet." />
         }
       />
 

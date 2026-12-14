@@ -104,7 +104,7 @@ export const AgentNodeRenderer = defineNode({
       ? 'decision'
       : 'single'
   },
-  // "Legal Researcher · v4" — the version matters as much as the name, since an
+  // "Research Assistant · v4" — the version matters as much as the name, since an
   // agent node is a pointer that usually floats. See `agentNodeVersion`.
   subtitle: (data, extra, props) => {
     const agent = resolveAgent(data.config, extra.agents)

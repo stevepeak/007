@@ -1,5 +1,7 @@
 import { Bot, icons, type LucideIcon } from 'lucide-react'
 
+import { cn } from './cn'
+
 // The palette an agent card / editor draws from. Icons are stored by their
 // PascalCase lucide name and colors by key on `wf_agent`, so both stay small and
 // serializable. Any of lucide's ~1750 icons is a valid stored value (resolved
@@ -215,5 +217,54 @@ export function agentColor(key: string | null | undefined): AgentColor {
     (key && COLOR_BY_KEY.get(key)) ||
     COLOR_BY_KEY.get(DEFAULT_AGENT_COLOR) ||
     AGENT_COLORS[0]
+  )
+}
+
+// Chip box, corner radius and icon size per avatar size. The radius is its own
+// field so `round` can swap it without two competing classes (`cn` doesn't
+// merge Tailwind).
+const AGENT_AVATAR_SIZES = {
+  xs: { box: 'size-5', radius: 'rounded', icon: 'size-3' },
+  sm: { box: 'size-6', radius: 'rounded-md', icon: 'size-3.5' },
+  md: { box: 'size-8', radius: 'rounded-md', icon: 'size-4' },
+  lg: { box: 'size-10', radius: 'rounded-lg', icon: 'size-5' },
+} as const
+
+export type AgentAvatarSize = keyof typeof AGENT_AVATAR_SIZES
+
+/**
+ * An agent's icon on its tinted chip — the agent counterpart of `ToolAvatar`.
+ * `agent` may be missing (still loading, or an id the list doesn't know): the
+ * chip falls back to the default color and the icon to the default glyph.
+ * `round` draws a circle instead of the size's rounded square.
+ */
+export function AgentAvatar({
+  agent,
+  size,
+  round = false,
+  title,
+  className,
+}: {
+  agent: { icon?: string | null; color?: string | null } | null | undefined
+  size: AgentAvatarSize
+  round?: boolean
+  title?: string
+  className?: string
+}) {
+  const { box, radius, icon } = AGENT_AVATAR_SIZES[size]
+  const Icon = agentIcon(agent?.icon)
+  return (
+    <span
+      title={title}
+      className={cn(
+        'flex shrink-0 items-center justify-center',
+        box,
+        round ? 'rounded-full' : radius,
+        agentColor(agent?.color).chip,
+        className,
+      )}
+    >
+      <Icon className={icon} />
+    </span>
   )
 }

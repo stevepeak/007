@@ -2,9 +2,8 @@ import { Check, Minus, Plus } from 'lucide-react'
 
 import type { ModelOption } from '../../engine/config'
 import { cn } from '../cn'
+import { BrandMark, inferModelBrand } from '../model-brand'
 import { PricePerMTok } from '../models-list-shared'
-
-import { BrandMark, inferModelBrand } from './shared'
 
 export function ModelMatrixRow({
   model,

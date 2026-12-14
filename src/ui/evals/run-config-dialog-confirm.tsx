@@ -2,8 +2,7 @@ import type { ModelOption } from '../../engine/config'
 import { cn } from '../cn'
 import { useWfComponents } from '../context'
 import { EVAL_CONCURRENCY_CHOICES } from '../hooks'
-
-import { BrandMark, inferModelBrand } from './shared'
+import { BrandMark, inferModelBrand } from '../model-brand'
 
 // The confirmation screen: the model × prompt matrix laid out as a grid, the
 // total test count, how fast to run it, and a (blurred, not-yet-real) cost

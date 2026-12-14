@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import { LIVE_POLL_MS } from './live-poll'
 import type { RunSurfaceItem, RunSurfaceStatus } from './run-progress-view'
 
 // The SINGLE progress-consumption interface a 007 client wires up once and
@@ -49,7 +50,7 @@ const RunProgressContext = createContext<ProgressContext | null>(null)
 /**
  * Defaults for the poll loop's self-limiting behavior — see {@link nextPollDelay}.
  */
-const DEFAULT_POLL_MS = 1500
+const DEFAULT_POLL_MS = LIVE_POLL_MS
 const DEFAULT_MAX_FAILURES = 6
 const DEFAULT_MAX_BACKOFF_MS = 30_000
 const DEFAULT_MAX_DURATION_MS = 15 * 60_000

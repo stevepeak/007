@@ -6,23 +6,20 @@ import type {
   WfEvalRunSummary,
   WfEvalSetSummary,
 } from '../../server/protocol'
-import { agentColor, agentIcon } from '../agent-appearance'
+import { AgentAvatar } from '../agent-appearance'
 import { cn } from '../cn'
 import { useWfComponents } from '../context'
+import { formatTimestamp } from '../cost'
 import { EmptyState } from '../empty-state'
-import { FilterPill } from '../filters'
+import { FilterPill, Tabs } from '../filters'
 import { useAgents, useEvalRuns, useEvalSets } from '../hooks'
 import { useWfNav } from '../nav'
 import { QueryState } from '../query-state'
+import { RunStatusBadge } from '../runs/run-status'
 
 import { EvalsHelpDialog } from './evals-help-dialog'
 import { NewGoalDialog } from './new-goal-dialog'
-import {
-  EvalRunsTable,
-  formatTimestamp,
-  RunStatusBadge,
-  Tabs,
-} from './shared'
+import { EvalRunsTable } from './shared'
 
 // The Evals catalog — the landing page reached from the hub's "Evals" card. Two
 // tabs: the authored GOALS (real wf_eval_set rows) and the history of TEST RUNS
@@ -245,36 +242,16 @@ function TargetFilter({
 
 // An agent's icon on its color tint — the glyph half of AgentPill, reused in the
 // filter dropdown.
-function AgentGlyph({ agent }: { agent: WfAgentSummary }) {
-  const Icon = agentIcon(agent.icon)
-  const color = agentColor(agent.color)
-  return (
-    <span
-      className={cn(
-        'inline-flex size-5 shrink-0 items-center justify-center rounded-full',
-        color.chip,
-      )}
-    >
-      <Icon className="size-3" />
-    </span>
-  )
+function AgentGlyph({ agent }: { agent?: WfAgentSummary }) {
+  return <AgentAvatar agent={agent} size="xs" round />
 }
 
 // The goal's target agent as a compact pill — its own icon (on its color tint)
 // plus its name. Renders a neutral placeholder pill while agents load.
 function AgentPill({ agent }: { agent?: WfAgentSummary }) {
-  const Icon = agentIcon(agent?.icon)
-  const color = agentColor(agent?.color)
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white py-0.5 pl-0.5 pr-2.5">
-      <span
-        className={cn(
-          'inline-flex size-5 shrink-0 items-center justify-center rounded-full',
-          color.chip,
-        )}
-      >
-        <Icon className="size-3" />
-      </span>
+      <AgentGlyph agent={agent} />
       <span className="max-w-[10rem] truncate text-xs font-medium text-neutral-700">
         {agent?.name ?? 'Loading…'}
       </span>

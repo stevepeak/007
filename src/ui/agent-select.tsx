@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import type { WfAgentSummary } from '../server/protocol'
 
-import { agentColor, agentIcon } from './agent-appearance'
+import { AgentAvatar } from './agent-appearance'
 import { cn } from './cn'
 import { useAgents, useAgentVersions } from './hooks'
 import { RichSelect } from './rich-select'
@@ -75,45 +75,25 @@ export function AgentSelect({
           />
         ) : null
       }
-      renderValue={(a) => {
-        const Icon = agentIcon(a.icon)
-        return (
-          <>
-            <span
-              className={cn(
-                'flex size-5 shrink-0 items-center justify-center rounded',
-                agentColor(a.color).chip,
-              )}
-            >
-              <Icon className="size-3" />
+      renderValue={(a) => (
+        <>
+          <AgentAvatar agent={a} size="xs" />
+          <span className="min-w-0 flex-1 truncate">{a.name}</span>
+        </>
+      )}
+      renderOption={(a) => (
+        <>
+          <AgentAvatar agent={a} size="md" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-neutral-900">
+              {a.name}
             </span>
-            <span className="min-w-0 flex-1 truncate">{a.name}</span>
-          </>
-        )
-      }}
-      renderOption={(a) => {
-        const Icon = agentIcon(a.icon)
-        return (
-          <>
-            <span
-              className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-md',
-                agentColor(a.color).chip,
-              )}
-            >
-              <Icon className="size-4" />
+            <span className="mt-0.5 line-clamp-2 text-xs text-neutral-500">
+              {a.description || 'No description yet.'}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-neutral-900">
-                {a.name}
-              </span>
-              <span className="mt-0.5 line-clamp-2 text-xs text-neutral-500">
-                {a.description || 'No description yet.'}
-              </span>
-            </span>
-          </>
-        )
-      }}
+          </span>
+        </>
+      )}
     />
   )
 }

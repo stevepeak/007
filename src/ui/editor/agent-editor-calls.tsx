@@ -9,6 +9,7 @@ import {
   formatTokens,
   formatUsd,
 } from '../cost'
+import { EmptyState } from '../empty-state'
 import { useAgentCalls, useTools } from '../hooks'
 import { WfLink } from '../nav'
 import { QueryState } from '../query-state'
@@ -193,10 +194,7 @@ export function AgentCallsList({
       )}
       isEmpty={(calls) => calls?.length === 0}
       empty={
-        <p className="rounded-md border border-dashed border-neutral-200 p-8 text-center text-sm text-neutral-500">
-          No runs yet. Playground and eval runs aren&rsquo;t counted — put this
-          agent in a workflow and its real calls land here.
-        </p>
+        <EmptyState message="No runs yet. Playground and eval runs aren’t counted — put this agent in a workflow and its real calls land here." />
       }
     >
       {(rows) => (

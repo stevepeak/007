@@ -8,8 +8,9 @@ import {
   unmetRequirementsReason,
 } from '../../engine/model-capabilities'
 import { cn } from '../cn'
-import { BrandMark, CapabilityBadges, inferModelBrand } from '../evals/shared'
+import { CapabilityBadges } from '../evals/shared'
 import { useModels, useProviders } from '../hooks'
+import { BrandMark, inferModelBrand } from '../model-brand'
 import { PricePerMTok } from '../models-list-shared'
 import { Popover } from '../popover'
 

@@ -7,13 +7,13 @@ import type {
   WfEvalRunJudges,
   WfEvalRunSummary,
 } from '../../../server/protocol'
-import { agentColor, agentIcon } from '../../agent-appearance'
-import { cn } from '../../cn'
-import { formatDurationMs, formatUsd } from '../../cost'
+import { AgentAvatar } from '../../agent-appearance'
+import { formatDurationMs, formatTimestamp, formatUsd } from '../../cost'
 import { isEvalRunInFlight, useAgents } from '../../hooks'
 import { WfLink } from '../../nav'
 import { pendingLabel } from '../../query-state'
-import { formatTimestamp, PassRate, RunStatusBadge, Score } from '../shared'
+import { RunStatusBadge } from '../../runs/run-status'
+import { PassRate, Score } from '../shared'
 
 import { changedSampleCount } from './drift-model'
 
@@ -294,8 +294,6 @@ function TargetBreadcrumb({
 function AgentChip({ agentId }: { agentId: string }) {
   const agents = useAgents()
   const agent = agents.data?.find((a) => a.id === agentId)
-  const Icon = agentIcon(agent?.icon)
-  const color = agentColor(agent?.color)
   return (
     <WfLink
       to={`agents/${agentId}/edit`}
@@ -303,14 +301,7 @@ function AgentChip({ agentId }: { agentId: string }) {
       className="group inline-flex items-center gap-1.5"
       title="Open this agent"
     >
-      <span
-        className={cn(
-          'inline-flex size-5 shrink-0 items-center justify-center rounded',
-          color.chip,
-        )}
-      >
-        <Icon className="size-3" />
-      </span>
+      <AgentAvatar agent={agent} size="xs" />
       <span className="text-sm font-medium text-neutral-800 group-hover:underline">
         {pendingLabel(agents, agent?.name, 'Agent')}
       </span>

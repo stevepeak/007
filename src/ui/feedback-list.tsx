@@ -13,6 +13,7 @@ import type { WfFeedbackRow } from '../server/protocol'
 import { cn } from './cn'
 import { useWfComponents } from './context'
 import { formatTimestamp } from './cost'
+import { EmptyState } from './empty-state'
 import {
   FeedbackByline,
   RatingIcon,
@@ -200,11 +201,13 @@ export function FeedbackList({ className }: FeedbackListProps) {
       {query.isPending ? (
         <p className="py-10 text-center text-sm text-neutral-500">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-lg border py-16 text-center text-sm text-neutral-500">
-          {hasActiveFilters
-            ? 'No feedback matches the current filters.'
-            : 'No feedback yet.'}
-        </p>
+        <EmptyState
+          message={
+            hasActiveFilters
+              ? 'No feedback matches the current filters.'
+              : 'No feedback yet.'
+          }
+        />
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (

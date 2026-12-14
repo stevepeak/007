@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react'
 import type { ProviderBudget } from '../server/protocol'
 
 import { cn } from './cn'
-import { BrandMark, inferModelBrand } from './evals/shared'
+import { BrandMark, inferModelBrand } from './model-brand'
 import { Tooltip } from './tooltip'
 
 // How much money is left with each model provider, rendered two ways: a wide

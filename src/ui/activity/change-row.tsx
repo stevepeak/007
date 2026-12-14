@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import type { WfChangeDTO } from '../../server/protocol'
 import { cn } from '../cn'
+import { formatTimestamp } from '../cost'
 import { DataView } from '../data-view'
-import { formatTimestamp } from '../evals/shared'
 
 import { changeActor, changeSummary } from './change-summary'
 import { HistoryDot } from './history-dot'

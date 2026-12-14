@@ -7,8 +7,7 @@ import {
   type SubAgentTarget,
 } from '../../engine'
 import type { WfAgentSummary, WfWorkflowSummary } from '../../server/protocol'
-import { agentColor, agentIcon } from '../agent-appearance'
-import { cn } from '../cn'
+import { AgentAvatar } from '../agent-appearance'
 import { useWfComponents } from '../context'
 import { useAgents, useWorkflows } from '../hooks'
 
@@ -396,15 +395,5 @@ function TargetIcon({
       </span>
     )
   }
-  const Icon = agentIcon(option?.agent?.icon)
-  return (
-    <span
-      className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-md',
-        agentColor(option?.agent?.color).chip,
-      )}
-    >
-      <Icon className="size-3.5" />
-    </span>
-  )
+  return <AgentAvatar agent={option?.agent} size="sm" />
 }

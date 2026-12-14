@@ -25,7 +25,7 @@ import type {
 import { WfAutoForm } from '../autoform/wf-auto-form'
 import { cn } from '../cn'
 import { highlightCode } from '../code/highlight'
-import { formatRelative, formatTimestamp } from '../cost'
+import { formatRelative, formatTimestamp, formatUsd } from '../cost'
 import { useModels, useToolContextFields, useTools } from '../hooks'
 import { KeyPoolSelect } from '../key-pool-select'
 import { ContextField } from '../tool-context-field'
@@ -466,15 +466,6 @@ function asVerdict(text: string): { label: string; truthy: boolean } | null {
     : null
 }
 
-// Cost of one preview run, USD. Tiny for a single preview, so keep enough
-// precision to be non-zero — 4 decimals under a dollar, a floor below that.
-function formatCost(usd: number): string {
-  if (usd <= 0) return '$0'
-  if (usd < 0.0001) return '<$0.0001'
-  if (usd < 1) return `$${usd.toFixed(4)}`
-  return `$${usd.toFixed(2)}`
-}
-
 // Renders one completed playground run's final answer: structured output and
 // yes/no verdicts are syntax-highlighted (JSON tokens / a coloured verdict),
 // while free-form prose is parsed as markdown. Plus an optional step-by-step
@@ -614,7 +605,7 @@ function PlaygroundResult({
 
       <div className="text-[11px] text-neutral-400">
         {meta.model} · {totalTokens.toLocaleString()} tokens
-        {cost != null ? ` · ${formatCost(cost)}` : null}
+        {cost != null ? ` · ${formatUsd(cost)}` : null}
       </div>
     </div>
   )

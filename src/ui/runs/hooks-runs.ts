@@ -14,6 +14,8 @@ import type {
 import { useWfClient } from '../context'
 import { keys, useWfMutation } from '../hooks-shared'
 
+import { LIVE_POLL_MS } from './live-poll'
+
 export function useRuns(input: WfRunListInput = {}) {
   const client = useWfClient()
   return useQuery({
@@ -46,7 +48,7 @@ export function useChildRuns(
     queryKey: keys.runChildren(parentRunId ?? ''),
     queryFn: () => client.listChildRuns({ parentRunId: parentRunId as string }),
     enabled: !!parentRunId && enabled,
-    refetchInterval: live ? 1500 : false,
+    refetchInterval: live ? LIVE_POLL_MS : false,
     // Keep the last set on screen through a refetch, so an expanded fan-out
     // doesn't blink empty every tick.
     placeholderData: keepPreviousData,
@@ -180,14 +182,14 @@ export function useRun(runId: string | null) {
     enabled: !!runId,
     // Poll while the run is live so the graph glow, node statuses, and the Logs
     // feed fill in as it executes, then stop once it settles. Mirrors
-    // `useEvalRun`. 1.5s keeps it feeling live without hammering D1.
+    // `useEvalRun`.
     // `done` keeps polling: the answer has landed but background arms are still
     // executing and still writing steps, and the viewer should show them fill
     // in rather than freeze on the moment the Output was reached.
     refetchInterval: (query) => {
       const status = query.state.data?.run.status
       return status === 'queued' || status === 'running' || status === 'done'
-        ? 1500
+        ? LIVE_POLL_MS
         : false
     },
   })

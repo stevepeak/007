@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import type { WfWorkflowAgentRef } from '../server/protocol'
 
-import { agentColor, agentIcon } from './agent-appearance'
+import { AgentAvatar } from './agent-appearance'
 import { cn } from './cn'
 import { useWfComponents } from './context'
 import { formatCount, formatRelative, formatTimestamp } from './cost'
@@ -146,22 +146,15 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
 function AgentIcons({ agents }: { agents: WfWorkflowAgentRef[] }) {
   return (
     <div className="flex items-center">
-      {agents.map((a) => {
-        const Icon = agentIcon(a.icon)
-        const color = agentColor(a.color)
-        return (
-          <span
-            key={a.id}
-            title={a.name}
-            className={cn(
-              '-ml-1.5 flex size-6 items-center justify-center rounded-md ring-2 ring-white first:ml-0',
-              color.chip,
-            )}
-          >
-            <Icon className="size-3.5" />
-          </span>
-        )
-      })}
+      {agents.map((a) => (
+        <AgentAvatar
+          key={a.id}
+          agent={a}
+          size="sm"
+          title={a.name}
+          className="-ml-1.5 ring-2 ring-white first:ml-0"
+        />
+      ))}
     </div>
   )
 }

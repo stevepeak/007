@@ -3,12 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { WfEvalRowDTO } from '../../server/protocol'
 import { ActivityList } from '../activity/activity-list'
-import { agentColor, agentIcon } from '../agent-appearance'
+import { AgentAvatar } from '../agent-appearance'
 import { AgentSelect, type AgentSelectValue } from '../agent-select'
 import { ArchiveButton } from '../archive-button'
-import { cn } from '../cn'
 import { useWfComponents } from '../context'
 import { EmptyState } from '../empty-state'
+import { Tabs } from '../filters'
 import {
   useAgents,
   useEvalSet,
@@ -24,7 +24,7 @@ import { useUnsavedGuard } from '../undo/use-unsaved-guard'
 import { sectionCrumb } from '../wf-crumbs'
 
 import { describeGoalChange, type GoalDraft } from './describe-sample-change'
-import { GoalRunsTable, Tabs } from './shared'
+import { GoalRunsTable } from './shared'
 
 // The Goal detail page (route: evals/<setId>). A goal is a wf_eval_set: its
 // name + description are editable in place, its TARGET (the agent its samples
@@ -263,8 +263,6 @@ function TargetRow({
   })
 
   const agent = agentsQuery.data?.find((a) => a.id === targetId)
-  const Icon = agentIcon(agent?.icon)
-  const color = agentColor(agent?.color)
 
   const startEdit = () => {
     setDraft({ agentId: targetId, version: targetVersion })
@@ -329,14 +327,7 @@ function TargetRow({
 
   return (
     <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50/60 px-4 py-3">
-      <span
-        className={cn(
-          'inline-flex size-8 shrink-0 items-center justify-center rounded-lg',
-          color.chip,
-        )}
-      >
-        <Icon className="size-4" />
-      </span>
+      <AgentAvatar agent={agent} size="md" />
       <div className="min-w-0 flex-1 text-sm font-medium text-neutral-800">
         {pendingLabel(
           agentsQuery,

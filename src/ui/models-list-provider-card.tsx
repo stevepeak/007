@@ -8,15 +8,12 @@ import type {
   ProviderBudget,
 } from '../server/protocol'
 
-import { agentColor, agentIcon } from './agent-appearance'
+import { AgentAvatar } from './agent-appearance'
 import { cn } from './cn'
-import {
-  BrandMark,
-  CapabilityBadges,
-  formatTimestamp,
-  inferModelBrand,
-} from './evals/shared'
+import { formatTimestamp } from './cost'
+import { CapabilityBadges } from './evals/shared'
 import { useRefreshModels, useSetModelEnabled } from './hooks'
+import { BrandMark, inferModelBrand } from './model-brand'
 import {
   formatAge,
   formatContext,
@@ -236,23 +233,18 @@ function AgentAvatars({ agents }: { agents: AgentUsageRef[] }) {
   const extra = agents.length - shown.length
   return (
     <div className="hidden shrink-0 items-center sm:flex">
-      {shown.map((a) => {
-        const Icon = agentIcon(a.icon)
-        const color = agentColor(a.color)
-        return (
-          <Tooltip key={a.id} content={a.name} className="-mr-1.5 last:mr-0">
-            <WfLink
-              to={`agents/${a.id}/edit`}
-              className={cn(
-                'flex size-5 items-center justify-center rounded-full ring-2 ring-white transition hover:z-10 hover:ring-neutral-300',
-                color.chip,
-              )}
-            >
-              <Icon className="size-3" />
-            </WfLink>
-          </Tooltip>
-        )
-      })}
+      {shown.map((a) => (
+        <Tooltip key={a.id} content={a.name} className="-mr-1.5 last:mr-0">
+          <WfLink to={`agents/${a.id}/edit`} className="flex hover:z-10">
+            <AgentAvatar
+              agent={a}
+              size="xs"
+              round
+              className="ring-2 ring-white transition hover:ring-neutral-300"
+            />
+          </WfLink>
+        </Tooltip>
+      ))}
       {extra > 0 ? (
         <span className="ml-0.5 text-xs text-neutral-400">+{extra}</span>
       ) : null}

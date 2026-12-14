@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 
 import { starterDecisionAgentConfig, type WfAgentKind } from '../engine'
 
-import { agentColor, agentIcon, DEFAULT_AGENT_COLOR } from './agent-appearance'
+import { AgentAvatar, DEFAULT_AGENT_COLOR } from './agent-appearance'
 import { AssetCard } from './asset-card'
 import { cn } from './cn'
 import { useWfComponents } from './context'
@@ -258,24 +258,13 @@ export function AgentsList({ className }: AgentsListProps) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {visible.map((a) => {
-          const Icon = agentIcon(a.icon)
-          const color = agentColor(a.color)
           const model = modelLabel(a.modelId)
           const isDecision = a.kind === 'decision'
           return (
             <AssetCard
               key={a.id}
               onClick={() => navigate(`agents/${a.id}/edit`)}
-              avatar={
-                <span
-                  className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                    color.chip,
-                  )}
-                >
-                  <Icon className="size-5" />
-                </span>
-              }
+              avatar={<AgentAvatar agent={a} size="lg" />}
               // The kind is on the card because almost everything else on it
               // means something different per kind — and because a decision
               // agent cannot be wired into a workflow, which is the first thing

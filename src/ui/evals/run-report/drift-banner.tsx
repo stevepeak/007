@@ -7,7 +7,7 @@ import type {
   WfEvalRunDrift,
   WfEvalRunJudges,
 } from '../../../server/protocol'
-import { formatTimestamp } from '../shared'
+import { formatTimestamp } from '../../cost'
 
 import { agentVersionMoveFromPrevious, runAgentVersionSpan } from './drift-model'
 

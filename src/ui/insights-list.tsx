@@ -6,6 +6,7 @@ import type { WfInsightRow } from '../server/protocol'
 import { cn } from './cn'
 import { useWfComponents } from './context'
 import { formatTimestamp } from './cost'
+import { EmptyState } from './empty-state'
 import { Segmented } from './filters'
 import {
   useCreateInsight,
@@ -89,9 +90,7 @@ export function InsightsList({ className }: InsightsListProps) {
         isEmpty={(rows) => !rows?.length}
         empty={
           filtered ? (
-            <p className="rounded-lg border py-12 text-center text-sm text-neutral-500">
-              No insights match.
-            </p>
+            <EmptyState message="No insights match." />
           ) : (
             <EmptyInsights onPick={setPrompt} />
           )

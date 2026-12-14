@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ArchiveButton } from '../archive-button'
 import { useWfComponents } from '../context'
 import { EmptyState } from '../empty-state'
+import { Tabs } from '../filters'
 import { useWfNav } from '../nav'
 import { QueryState } from '../query-state'
 import { SaveStateBadge } from '../save-state-badge'
@@ -11,7 +12,7 @@ import { WfShell } from '../shell'
 import { sectionCrumb } from '../wf-crumbs'
 
 import { SampleConfigSteps } from './eval-sample-steps'
-import { GoalRunsTable, Tabs, useTargetAgentCrumb } from './shared'
+import { GoalRunsTable, useTargetAgentCrumb } from './shared'
 import { useEvalSampleDraft } from './use-eval-sample-draft'
 
 // The Sample view (route: evals/<setId>/samples/<sampleId>). A Sample IS a
