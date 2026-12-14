@@ -723,6 +723,10 @@ export function buildEvalHandlers<TDeps>(
         },
       })
 
+      // TODO: `result.inputTrim` (the cell's input was cut to fit the decision
+      // model) is not persisted — an eval result has no column for it, so the
+      // report cannot flag a cell graded on trimmed input yet.
+
       // Graded off the SAME `{ verdict, because, answers }` object the
       // playground shows, with no steps — a decision agent visits no nodes and
       // calls no tools, so `tool_called` checks in a tree

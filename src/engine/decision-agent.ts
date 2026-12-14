@@ -2,9 +2,11 @@ import type { DeciderFactory } from './config'
 import {
   buildProviderQuestion,
   chunkQuestions,
+  DecisionStateTooLargeError,
   resolveVerdicts,
   verdictReasoning,
   type DecisionAnswer,
+  type Decider,
   type DecisionQuestion,
   type DecisionUsage,
   type DecisionVerdict,
@@ -16,7 +18,12 @@ import {
   type DecisionRule,
   type DecisionRuleCondition,
 } from './decision-agent-schema'
-import { substitutePromptVariables } from './prompt-variables'
+import {
+  PROMPT_VARIABLE_RE,
+  promptVariableName,
+  substitutePromptVariables,
+} from './prompt-variables'
+import { fairShare, truncateMiddle } from './text'
 
 // Running a decision agent — the direct invoke path.
 //
@@ -51,6 +58,45 @@ export type DecisionAgentResult = {
    */
   modelId?: string
   usage?: DecisionUsage
+  /**
+   * Present only when the request was too large for the decision model and
+   * values were cut to fit — so the provider judged LESS than the run holds.
+   * Every surface that shows a decision (run log, step, playground, MCP) shows
+   * this, because a threshold tuned against trimmed input is tuned blind.
+   */
+  inputTrim?: DecisionInputTrim
+}
+
+/** One value cut to fit the decision model's input limit. */
+export type DecisionInputTrimmedValue = {
+  /** `state`, or the `${variable}` name. */
+  field: string
+  /** Its length before the cut, in characters. */
+  fromChars: number
+  /** Its length as sent, in characters (start and end kept). */
+  toChars: number
+  /** How many questions read it — the state counts as every question's. */
+  reads: number
+}
+
+export type DecisionInputTrim = {
+  /** The request budget the values were cut to, in characters. */
+  limitChars: number
+  /** Refusals that sent it back for a smaller cut. 0 when the first fit took. */
+  retries: number
+  values: DecisionInputTrimmedValue[]
+}
+
+/** One line for a log feed or a notice: what was cut, from what, to what. */
+export function inputTrimSummary(trim: DecisionInputTrim): string {
+  const values = trim.values
+    .map((v) => {
+      const name = v.field === 'state' ? 'the judged value' : `\${${v.field}}`
+      const reads = v.field !== 'state' && v.reads > 1 ? ` (read by ${v.reads} questions)` : ''
+      return `${name} ${v.fromChars.toLocaleString('en-US')} → ${v.toChars.toLocaleString('en-US')} chars${reads}`
+    })
+    .join('; ')
+  return `Input too long for the decision model (limit ~${trim.limitChars.toLocaleString('en-US')} chars) — trimmed, keeping the start and end: ${values}.`
 }
 
 export type RunDecisionAgentInput = {
@@ -105,6 +151,168 @@ export function decisionAgentQuestions(
       `Decision agent question '${question.id}'`,
     )
   })
+}
+
+/** Room left per trimmed value for the "[… chars cut from the middle …]" marker. */
+const TRIM_MARKER_CHARS = 120
+
+/** How many times each variable name is read across the questions' text. */
+function variableReads(
+  questions: readonly DecisionAgentQuestion[],
+): Map<string, number> {
+  const reads = new Map<string, number>()
+  for (const q of questions) {
+    for (const text of [q.prompt, q.yesMeans, q.noMeans]) {
+      for (const match of (text ?? '').matchAll(PROMPT_VARIABLE_RE)) {
+        const name = promptVariableName(match[1])
+        if (name) reads.set(name, (reads.get(name) ?? 0) + 1)
+      }
+    }
+  }
+  return reads
+}
+
+type DecisionRequestBody = { state: unknown; questions: DecisionQuestion[] }
+
+type FittedRequest = {
+  request: DecisionRequestBody
+  /** What was cut; empty when the request fit as it was. */
+  trimmed: DecisionInputTrimmedValue[]
+}
+
+/**
+ * The state and interpolated questions of one decision, sized to `maxChars`
+ * (the decider's `maxStateChars`). A provider caps the whole request by tokens
+ * and refuses an oversize one outright, and both halves grow with the run: the
+ * state is whatever the upstream node produced, and a `${variable}` bound to a
+ * client message lands in EVERY question that reads it. Whichever of those
+ * values is longest is cut from the middle first until the serialized request
+ * fits; the author's own question text is never cut. A state cut down becomes
+ * a string. What was cut is returned, so no caller can trim silently.
+ */
+function fitDecisionRequest(args: {
+  config: Pick<DecisionAgentConfig, 'questions'>
+  state: unknown
+  variables: Record<string, string> | undefined
+  maxChars: number | undefined
+}): FittedRequest {
+  const { config, state, variables = {}, maxChars } = args
+  const full = { state, questions: decisionAgentQuestions(config, variables) }
+  if (maxChars == null || JSON.stringify(full).length <= maxChars) {
+    return { request: full, trimmed: [] }
+  }
+
+  const reads = variableReads(config.questions)
+  const names = Object.keys(variables).filter((n) => reads.has(n))
+  const stateText =
+    typeof state === 'string' ? state : (JSON.stringify(state) ?? '')
+  const fields = [
+    { field: 'state', text: stateText, reads: config.questions.length },
+    ...names.map((n) => ({ field: n, text: variables[n], reads: reads.get(n) ?? 0 })),
+  ]
+  const hint = "trimmed to fit the decision model's input limit"
+
+  const render = (cap: number): FittedRequest => {
+    const cut = (text: string) => truncateMiddle({ text, max: cap, hint })
+    const trimmed: DecisionInputTrimmedValue[] = []
+    for (const f of fields) {
+      if (f.text.length > cap) {
+        trimmed.push({ field: f.field, fromChars: f.text.length, toChars: cap, reads: f.reads })
+      }
+    }
+    const fitted = { ...variables }
+    for (const name of names) fitted[name] = cut(variables[name])
+    return {
+      request: {
+        state: stateText.length <= cap ? state : cut(stateText),
+        questions: decisionAgentQuestions(config, fitted),
+      },
+      trimmed,
+    }
+  }
+
+  // A value read by several questions counts once per read, and JSON escaping
+  // adds a text-dependent amount, so shrink the budget until the result fits.
+  const skeleton = JSON.stringify(render(0).request).length
+  let budget = maxChars - skeleton - TRIM_MARKER_CHARS * fields.length
+  while (true) {
+    const fitted = render(
+      fairShare({ lengths: fields.map((f) => f.text.length), budget }),
+    )
+    if (budget <= 0 || JSON.stringify(fitted.request).length <= maxChars) {
+      return fitted
+    }
+    budget = Math.floor(budget * 0.9)
+  }
+}
+
+/**
+ * How hard to shrink a request the provider refused as too large, and how many
+ * times to try. `maxStateChars` estimates a token cap in characters, and dense
+ * text packs more tokens per character, so a refusal aims well under the size
+ * that was refused.
+ */
+const OVERSIZE_SHRINK = 0.6
+const OVERSIZE_RETRIES = 2
+
+/**
+ * Ask the decider, trimming the request and asking again on a size refusal.
+ * Returns the response with what the ANSWERED request had cut, if anything.
+ */
+async function decideFitting(args: {
+  decide: Decider
+  requestFor: (maxChars: number | undefined) => FittedRequest
+}) {
+  const { decide, requestFor } = args
+  let limit = decide.maxStateChars
+  let fitted = requestFor(limit)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await decide(fitted.request)
+      const trim: DecisionInputTrim | undefined =
+        fitted.trimmed.length > 0 && limit != null
+          ? { limitChars: limit, retries: attempt, values: fitted.trimmed }
+          : undefined
+      return { response, trim }
+    } catch (error) {
+      if (
+        !(error instanceof DecisionStateTooLargeError) ||
+        attempt >= OVERSIZE_RETRIES
+      ) {
+        throw error
+      }
+      const size = JSON.stringify(fitted.request).length
+      const smallerLimit = Math.floor(size * OVERSIZE_SHRINK)
+      const smaller = requestFor(smallerLimit)
+      // Nothing left to trim: the same request would be refused the same way.
+      if (JSON.stringify(smaller.request).length >= size) throw error
+      fitted = smaller
+      limit = smallerLimit
+    }
+  }
+}
+
+/** Two chunks' trims as one: the smallest cut of each value, the most retries. */
+function mergeTrims(
+  a: DecisionInputTrim | undefined,
+  b: DecisionInputTrim | undefined,
+): DecisionInputTrim | undefined {
+  if (!a || !b) return a ?? b
+  const byField = new Map(a.values.map((v) => [v.field, v]))
+  for (const v of b.values) {
+    const seen = byField.get(v.field)
+    byField.set(
+      v.field,
+      seen
+        ? { ...v, toChars: Math.min(seen.toChars, v.toChars), reads: seen.reads + v.reads }
+        : v,
+    )
+  }
+  return {
+    limitChars: Math.min(a.limitChars, b.limitChars),
+    retries: Math.max(a.retries, b.retries),
+    values: [...byField.values()],
+  }
 }
 
 /**
@@ -256,12 +464,29 @@ export async function runDecisionAgent(
   const decide = getDecider(config.modelId, { keyPoolId: config.keyPoolId })
 
   // Chunked when the provider caps its batch size, sequentially: the chunks
-  // share one rate-limit window, and firing them together spends it.
+  // share one rate-limit window, and firing them together spends it. Each
+  // chunk is sized to the provider's input limit on its own.
   const answers: DecisionAnswer[] = []
   let answeredModelId: string | undefined
   const usage: DecisionUsage = {}
+  let inputTrim: DecisionInputTrim | undefined
   for (const chunk of chunkQuestions(questions, decide.maxQuestionsPerCall)) {
-    const response = await decide({ state, questions: chunk })
+    const ids = new Set(chunk.map((q) => q.id))
+    const chunkConfig = {
+      questions: config.questions.filter((q) => ids.has(q.id)),
+    }
+    const { response, trim } = await decideFitting({
+      decide,
+      requestFor: (maxChars) => {
+        return fitDecisionRequest({
+          config: chunkConfig,
+          state,
+          variables,
+          maxChars,
+        })
+      },
+    })
+    inputTrim = mergeTrims(inputTrim, trim)
     answers.push(...response.answers)
     answeredModelId ??= response.modelId
     usage.inputTokens =
@@ -289,6 +514,7 @@ export async function runDecisionAgent(
     answers: verdicts,
     modelId: answeredModelId ?? config.modelId,
     usage,
+    ...(inputTrim ? { inputTrim } : {}),
   }
 }
 

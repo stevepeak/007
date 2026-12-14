@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { firstLine, toText, truncate } from './text'
+import { firstLine, toText, truncate, truncateMiddle } from './text'
 
 describe('truncate', () => {
   test('returns text that fits unchanged', () => {
@@ -49,5 +49,17 @@ describe('toText', () => {
     cyclic.self = cyclic
     expect(toText(cyclic)).toBe('[object Object]')
     expect(toText(10n)).toBe('10')
+  })
+})
+
+describe('truncateMiddle', () => {
+  test('leaves short text alone', () => {
+    expect(truncateMiddle({ text: 'abc', max: 5 })).toBe('abc')
+  })
+
+  test('keeps the start and the end and says how much went', () => {
+    expect(truncateMiddle({ text: 'abcdefghij', max: 4, hint: 'fit' })).toBe(
+      'ab\n… [6 chars cut from the middle — fit] …\nij',
+    )
   })
 })

@@ -1,6 +1,11 @@
 import { resolveBinding } from '../binding'
 import type { DeciderFactory } from '../config'
-import { decisionAgentReasoning, runDecisionAgent } from '../decision-agent'
+import {
+  decisionAgentReasoning,
+  inputTrimSummary,
+  runDecisionAgent,
+  type DecisionInputTrim,
+} from '../decision-agent'
 import {
   isDecisionKind,
   type AgentNode,
@@ -12,6 +17,7 @@ import {
   decisionAgentFromManifest,
   type WfRunManifestEntry,
 } from '../run-manifest'
+import type { StreamSink } from '../stream-sink'
 
 import { resolveNodeInputs } from './agent-inputs'
 
@@ -57,9 +63,17 @@ export type DecisionAgentNodeMeta = {
    * The value the questions were asked about — `config.source` resolved, else
    * the incoming input. The step's recorded `input` is the whole upstream
    * payload, which is not what the provider saw once a `source` narrows it.
-   * Stored as resolved, so a large value stays a blob pointer here.
+   * Stored as resolved, so a large value stays a blob pointer here. This is
+   * the value BEFORE any input-limit trim — see `inputTrim`.
    */
   subject: unknown
+  /**
+   * Present when the request exceeded the decision model's input limit and
+   * values were cut (middle out) to fit: the provider judged less than
+   * `subject` and the bound inputs hold. Also written to the run log as a
+   * warning, so it is never only in the step detail.
+   */
+  inputTrim?: DecisionInputTrim
 }
 
 export type ExecuteDecisionAgentNodeArgs = {
@@ -82,6 +96,8 @@ export type ExecuteDecisionAgentNodeArgs = {
    * would confidently answer questions about a JSON blob reference.
    */
   rehydrate?: (value: unknown) => Promise<unknown>
+  /** The run's log feed — an input-limit trim is reported here as a warning. */
+  sink?: StreamSink
 }
 
 /**
@@ -120,7 +136,8 @@ export async function executeDecisionAgentNode(
   result: DecisionAgentNodeResult
   meta: DecisionAgentNodeMeta
 }> {
-  const { node, input, nodeOutputs, getDecider, rehydrate, manifest } = deps
+  const { node, input, nodeOutputs, getDecider, rehydrate, manifest, sink } =
+    deps
   const { agentId, version, source } = node.config
 
   const entry = decisionAgentFromManifest(manifest, agentId, version)
@@ -145,6 +162,13 @@ export async function executeDecisionAgentNode(
     getDecider,
     rehydrate,
   })
+  if (r.inputTrim) {
+    await sink?.log?.({
+      level: 'warn',
+      message: `✂ ${entry.name}: ${inputTrimSummary(r.inputTrim)}`,
+      meta: { inputTrim: r.inputTrim },
+    })
+  }
   return {
     result: {
       answers: r.answers,
@@ -160,6 +184,7 @@ export async function executeDecisionAgentNode(
       agentName: entry.name,
       agentVersion: entry.versionNumber,
       subject,
+      ...(r.inputTrim ? { inputTrim: r.inputTrim } : {}),
     },
   }
 }

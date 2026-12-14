@@ -22,7 +22,7 @@ import {
   upgradeLegacyChecks,
 } from '../engine/eval-schema'
 import { stableEqual } from '../engine/stable-stringify'
-import { truncate } from '../engine/text'
+import { fairShare, truncate } from '../engine/text'
 
 // Phase 3 — the pure grading engine. Given a row's `checks` tree and a run's
 // trace (`wf_run_step[]` + `wf_run.output`), produce a verdict:
@@ -379,22 +379,6 @@ type JudgeToolCall = { tool: string; args: unknown; output: unknown }
 
 /** Room left per trimmed output for the "[truncated N chars …]" marker. */
 const TRIM_MARKER_CHARS = 120
-
-/**
- * The largest per-output length such that every output cut to it fits in
- * `budget` together: short outputs keep everything, long ones share the rest
- * equally. `Infinity` when nothing needs cutting.
- */
-function fairShare(args: { lengths: number[]; budget: number }): number {
-  const sorted = [...args.lengths].sort((a, b) => a - b)
-  let left = args.budget
-  for (const [i, length] of sorted.entries()) {
-    const share = Math.floor(left / (sorted.length - i))
-    if (length > share) return Math.max(0, share)
-    left -= length
-  }
-  return Infinity
-}
 
 /**
  * A judge's state, sized to the decider's `maxStateChars`. A provider rejects an

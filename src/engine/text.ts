@@ -28,6 +28,41 @@ export function truncate(args: {
 }
 
 /**
+ * Shorten `text` to about `max` characters by cutting from the MIDDLE, keeping
+ * the start and the end and saying how much was dropped between them. For text
+ * whose meaning can sit at either end — a question typed after a pasted
+ * document, or before it.
+ */
+export function truncateMiddle(args: {
+  text: string
+  max: number
+  hint?: string
+}): string {
+  const { text, max, hint } = args
+  if (text.length <= max) return text
+  const head = Math.ceil(max / 2)
+  const tail = max - head
+  const note = hint ? ` — ${hint}` : ''
+  return `${text.slice(0, head)}\n… [${text.length - max} chars cut from the middle${note}] …\n${tail > 0 ? text.slice(-tail) : ''}`
+}
+
+/**
+ * The largest per-item length such that every item cut to it fits in `budget`
+ * together: short items keep everything, long ones share the rest equally.
+ * `Infinity` when nothing needs cutting.
+ */
+export function fairShare(args: { lengths: number[]; budget: number }): number {
+  const sorted = [...args.lengths].sort((a, b) => a - b)
+  let left = args.budget
+  for (const [i, length] of sorted.entries()) {
+    const share = Math.floor(left / (sorted.length - i))
+    if (length > share) return Math.max(0, share)
+    left -= length
+  }
+  return Infinity
+}
+
+/**
  * Pull the most human-relevant text out of a routed input / response payload,
  * WITHOUT truncating. Handles chat triggers (`{messages: [...]}` — the last
  * message's first text part, else its string content), agent output (`{text}`),

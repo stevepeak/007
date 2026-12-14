@@ -187,6 +187,30 @@ describe('an agent node pointed at a decision agent', () => {
     expect(calls[0]?.questions[0]?.prompt).toBe('Is anger a problem?')
   })
 
+  test('an input trimmed to fit the model is logged as a warning and recorded on the step', async () => {
+    const { decide } = stubDecider()
+    const config = agentConfig()
+    config.questions[0].prompt = 'The client asked: ${ask}. Needs review?'
+    const logs: { level: string; message: string }[] = []
+    const { meta } = await run({
+      node: node({ inputs: { ask: { kind: 'literal', value: 'q'.repeat(50_000) } } }),
+      manifest: manifest(config),
+      getDecider: () => Object.assign(decide, { maxStateChars: 5_000 }),
+      sink: { log: (entry) => { logs.push(entry) } },
+    })
+    expect(meta.inputTrim?.values[0]).toMatchObject({ field: 'ask', fromChars: 50_000 })
+    expect(logs).toHaveLength(1)
+    expect(logs[0].level).toBe('warn')
+    expect(logs[0].message).toStartWith('✂ Triage: Input too long for the decision model')
+  })
+
+  test('an input that fits logs nothing and records no trim', async () => {
+    const logs: unknown[] = []
+    const { meta } = await run({ sink: { log: (entry) => { logs.push(entry) } } })
+    expect(meta.inputTrim).toBeUndefined()
+    expect(logs).toEqual([])
+  })
+
   test('isDecisionAgentNode tells the two agent kinds apart by the manifest', () => {
     expect(isDecisionAgentNode(node(), manifest())).toBe(true)
     expect(isDecisionAgentNode(node(), [])).toBe(false)

@@ -205,10 +205,12 @@ export type DecisionResponse = {
  * catalog value is what the EDITOR warns against, this is what the engine chunks
  * on.
  *
- * `maxStateChars` is the largest serialized `state` the provider accepts, in
- * JSON characters. Providers cap input by tokens and reject an oversize request
- * outright, so the eval grader trims what it adds to a judge's state (tool-call
- * outputs, never the graded output) to fit. Unset = no known limit.
+ * `maxStateChars` is the largest request the provider accepts — the serialized
+ * `state` plus the question prompts — in JSON characters. Providers cap input
+ * by tokens and reject an oversize request outright, so callers trim to fit: a
+ * decision agent cuts its longest `${variable}` values and state, the eval
+ * grader cuts the tool-call outputs it adds to a judge's state (never the
+ * graded output). Unset = no known limit.
  */
 export type Decider = ((
   request: DecisionRequest,
@@ -221,8 +223,8 @@ export type Decider = ((
  * Thrown by a {@link Decider} when the provider rejected the request as too
  * large. `maxStateChars` is a character estimate of a token cap, and dense text
  * (URLs, ids, JSON) packs more tokens per character than prose, so a state under
- * the estimate can still be refused. The eval grader answers this by trimming
- * the state further and asking again.
+ * the estimate can still be refused. Callers answer this by trimming further
+ * and asking again.
  */
 export class DecisionStateTooLargeError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {

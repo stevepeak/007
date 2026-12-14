@@ -2,6 +2,10 @@ import * as Sentry from '@sentry/cloudflare'
 
 import { McpUnauthorizedError } from '../connectors/client'
 import { agentTimingSpans, type TimingSpan } from '../engine/agent-timeline'
+import {
+  inputTrimSummary,
+  type DecisionInputTrim,
+} from '../engine/decision-agent'
 import { apiErrorDetail } from '../engine/error-detail'
 import type { WfRunManifestEntry } from '../engine/graph'
 import { nodeSpanLabel } from '../engine/node-label'
@@ -121,6 +125,7 @@ export async function withNodeSpan<T>(
     try {
       const result = await fn()
       recordTimingSpans(result)
+      if (!info.isEval) reportInputTrim(result, info)
       return result
     } catch (err) {
       // An eval cell that runs out of budget is a result of the model under
@@ -214,6 +219,49 @@ export async function withNodeSpan<T>(
  * Reads `result.meta` structurally: anything that isn't an agent step with
  * timing yields no spans. Never throws — telemetry must not fail a node.
  */
+/**
+ * A decision node whose input was cut to fit its model's limit succeeded, but
+ * on less than the run held. Reported as a WARNING event, grouped per node, so
+ * how often it happens — and on which node and field — is countable rather
+ * than discovered by reading runs one at a time.
+ */
+function reportInputTrim(result: unknown, info: NodeSpanInfo): void {
+  try {
+    const meta = (result as { meta?: unknown } | null | undefined)?.meta
+    const trim = (meta as { inputTrim?: DecisionInputTrim } | null | undefined)
+      ?.inputTrim
+    if (!trim) return
+    Sentry.captureMessage(
+      `Decision input trimmed: ${info.label ?? info.nodeId}`,
+      (scope) => {
+        scope.setLevel('warning')
+        scope.setFingerprint(['wf.decision-input-trimmed', info.nodeId])
+        scope.setTag('wf.run_id', info.runId)
+        scope.setTag('wf.node_id', info.nodeId)
+        scope.setTag('wf.node_kind', info.nodeKind)
+        scope.setTag(
+          'wf.trimmed_fields',
+          trim.values.map((v) => v.field).join(','),
+        )
+        if (info.actorId) scope.setUser({ id: info.actorId })
+        if (info.subjectId) scope.setTag('wf.subject_id', info.subjectId)
+        if (info.correlationId) {
+          scope.setTag('wf.correlation_id', info.correlationId)
+        }
+        scope.setContext('decision_input_trim', {
+          summary: inputTrimSummary(trim),
+          limitChars: trim.limitChars,
+          retries: trim.retries,
+          values: trim.values,
+        })
+        return scope
+      },
+    )
+  } catch {
+    // Best-effort, like every other Sentry call here.
+  }
+}
+
 function recordTimingSpans(result: unknown): void {
   try {
     const meta = (result as { meta?: unknown } | null | undefined)?.meta

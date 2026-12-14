@@ -12,6 +12,7 @@ import type { DecisionPreviewResult } from '../../server/protocol'
 import { cn } from '../cn'
 import { parseLooseJson } from '../code/json'
 import { useWfClient, useWfComponents } from '../context'
+import { DecisionInputTrimNotice } from '../decision-input-trim-notice'
 import { KeyPoolSelect } from '../key-pool-select'
 
 // The decision playground: one state in, one verdict out.
@@ -143,6 +144,9 @@ export function DecisionPlaygroundPanel({
 function DecisionResult({ result }: { result: DecisionPreviewResult }) {
   return (
     <div className="space-y-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+      {result.inputTrim ? (
+        <DecisionInputTrimNotice trim={result.inputTrim} />
+      ) : null}
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">
           {result.verdict}

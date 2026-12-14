@@ -4,6 +4,7 @@ import {
   checkAgentConfig,
   decisionIssuesMessage,
 } from '../engine/agent-config-check'
+import { inputTrimSummary } from '../engine/decision-agent'
 import {
   decisionAgentConfigIssues,
   decisionAgentConfigSchema,
@@ -817,6 +818,8 @@ export function agentWriteTools(): WfMcpTool[] {
         'Read the DISTRIBUTIONS, not just the verdict. `answers.<id>.distribution` is the whole point of a decision model: a verdict reached at 0.51 and one reached at 0.99 look identical in `verdict` and are not the same answer. `because` names which rule fired and what it read.',
         '',
         '`answeredBy` is what ACTUALLY answered, echoed by the provider. A floating model id (a `-latest` alias) can change what sits behind it with no version bump anywhere in 007, so a preview that disagrees with yesterday’s starts here.',
+        '',
+        '`inputTrimmed` appears only when the state plus the filled-in questions exceeded the decision model’s input limit: it names each value that was cut (middle out), from how many characters to how many. The answers were given on the TRIMMED text — tune nothing against a preview that carries it without knowing that.',
       ].join('\n'),
       inputSchema: {
         agentId: z.string().describe('Decision agent id, from list_agents.'),
@@ -893,6 +896,14 @@ export function agentWriteTools(): WfMcpTool[] {
           answers: result.answers,
           answeredBy: result.modelId,
           usage: result.usage,
+          ...(result.inputTrim
+            ? {
+                inputTrimmed: {
+                  summary: inputTrimSummary(result.inputTrim),
+                  ...result.inputTrim,
+                },
+              }
+            : {}),
           next: `Pin this as a sample with create_eval_set({ targetId: "${agentId}", … }) + upsert_eval_sample({ input: { kind: "decision", state: "…" }, checks: { op: "and", checks: [{ type: "decision_answers", verdict: "${result.verdict}", expect: [] }] } }).`,
         }
       },

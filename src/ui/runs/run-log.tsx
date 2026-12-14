@@ -9,6 +9,7 @@ import {
   Gauge,
   GitBranch,
   Repeat,
+  Scissors,
   User,
   Wrench,
 } from 'lucide-react'
@@ -24,6 +25,10 @@ import type { AgentNodeMeta, WfRunStepDTO } from '../../server/protocol'
 import { cn } from '../cn'
 import { formatDurationMs, formatTokens, formatUsd } from '../cost'
 import { DataView } from '../data-view'
+import {
+  DecisionInputTrimNotice,
+  readInputTrim,
+} from '../decision-input-trim-notice'
 import { NoteMarkdown } from '../editor/note-markdown'
 import { BrandMark, inferModelBrand } from '../evals/shared'
 import { useTools } from '../hooks'
@@ -61,6 +66,7 @@ type Tone =
   | 'branch'
   | 'iteration'
   | 'turn'
+  | 'warn'
 
 const toneRing: Record<Tone, string> = {
   input: 'border-neutral-300 bg-white text-neutral-500',
@@ -73,6 +79,7 @@ const toneRing: Record<Tone, string> = {
   branch: 'border-amber-200 bg-amber-50 text-amber-600',
   iteration: 'border-neutral-300 bg-neutral-50 text-neutral-600',
   turn: 'border-neutral-200 bg-white text-neutral-400',
+  warn: 'border-amber-300 bg-amber-50 text-amber-600',
 }
 
 // A node in the timeline. `body` is the expandable detail — a DataView, markdown,
@@ -581,6 +588,21 @@ export function RunLog({ step }: { step: WfRunStepDTO }) {
       body: branch.reasoning ? (
         <div className="text-xs text-neutral-600">{branch.reasoning}</div>
       ) : undefined,
+    })
+  }
+
+  // A decision whose input was cut to fit its model. Its own row, not a key
+  // buried in Details: the answers below were given on less than the run held.
+  const inputTrim = readInputTrim(step.meta)
+  if (inputTrim) {
+    steps.push({
+      tone: 'warn',
+      icon: <Scissors className="size-3.5" />,
+      title: 'Input trimmed to fit the decision model',
+      subtitle: inputTrim.values
+        .map((v) => (v.field === 'state' ? 'judged value' : `\${${v.field}}`))
+        .join(', '),
+      body: <DecisionInputTrimNotice trim={inputTrim} />,
     })
   }
 

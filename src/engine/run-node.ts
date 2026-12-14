@@ -227,6 +227,7 @@ export async function runNode<TDeps>(
           getDecider: ctx.getDecider,
           rehydrate,
           manifest: ctx.manifest ?? [],
+          sink: ctx.sink,
         })
         // `reasoning` rides in the OUTPUT so an author can bind the rationale
         // into a message instead of it being inspector-only, and `verdict` /

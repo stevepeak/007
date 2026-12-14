@@ -29,6 +29,7 @@ A **decision agent** (`kind: "decision"`, fixed at creation) asks a decision pro
 - **Rules**: ordered; all of a rule's conditions must hold (AND); the **first** matching rule names the verdict; the **last** rule must have no conditions (the fallback) and only the last may. Every rule's `verdict` must be declared in `verdicts`.
 - **Condition ops by type**: boolean `gte`/`lt` (with `probability`) or `is` (with `yes`, using the question's own threshold); category `equals`/`in` (with `keys`); scale `atLeast`/`atMost` (with `keys`, compared by declared order).
 - `${variables}` in question text bind through the node's `config.inputs`, like a generation agent's.
+- **Input limit**: the state and the filled-in questions together must fit the decision model's input limit (the host's `maxStateChars`). When they would not, the longest of the state and the `${variable}` values the questions read are **cut from the middle** (start and end kept, marked `[… chars cut from the middle …]`) until the request fits. A variable read by every question counts once per question, so a long client message bound into five prompts shrinks fast. The author's question text is never cut, and a cut non-string state is sent as truncated JSON text. If the model still refuses the request as too large, it is cut to 60% of the refused size and asked again, up to twice. **A trim is always reported**: as a `warn` line in the run's log feed, as `inputTrim` on the step's meta (and in the run viewer as an "Input trimmed" row), as `inputTrimmed` on `run_decision_preview` and a notice in the editor's playground, and as a Sentry warning on the host. Eval cells do not yet record it. To avoid it, bind a shorter value (a summary of the ask rather than the raw message) or read a long variable in fewer questions.
 
 ## Running one in a workflow
 
@@ -51,7 +52,7 @@ Each `answers.<questionId>` is shaped by its question's type: a boolean has `val
 ## Pinning the model, and what the run records
 
 - **Pinning**: the engine passes `modelId` to the host's decider verbatim. Whether a specific, non-floating build can be chosen depends entirely on what ids the host's decision catalog offers — if it only lists a floating alias (a `-latest` style id), there is nothing to pin to from 007. The **agent version** can always be pinned (node `config.version`), but that freezes the questions and rules, not the provider's model.
-- **Recording**: each step's meta records `modelId`, `questionIds`, token usage, `agentId`, `agentName` and `agentVersion`. The recorded `modelId` is the id the provider **reported** in its response when it reports one, otherwise the configured id. So a floating alias is resolved to a concrete build in the run record only if the host's provider adapter returns it. `run_decision_preview` shows the same value as `answeredBy`.
+- **Recording**: each step's meta records `modelId`, `questionIds`, token usage, `agentId`, `agentName`, `agentVersion`, the untrimmed `subject`, and `inputTrim` when the input was cut to fit (see Input limit above). The recorded `modelId` is the id the provider **reported** in its response when it reports one, otherwise the configured id. So a floating alias is resolved to a concrete build in the run record only if the host's provider adapter returns it. `run_decision_preview` shows the same value as `answeredBy`.
 
 ## Tooling
 

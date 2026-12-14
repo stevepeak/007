@@ -491,8 +491,11 @@ export {
   applyDecisionRules,
   decisionAgentQuestions,
   decisionAgentReasoning,
+  inputTrimSummary,
   runDecisionAgent,
   type DecisionAgentResult,
+  type DecisionInputTrim,
+  type DecisionInputTrimmedValue,
   type DecisionRollup,
   type RunDecisionAgentInput,
 } from './decision-agent'

@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { Decider, DecisionAnswer, DecisionVerdict } from './decision'
+import {
+  DecisionStateTooLargeError,
+  type Decider,
+  type DecisionAnswer,
+  type DecisionRequest,
+  type DecisionVerdict,
+} from './decision'
 import {
   applyDecisionRules,
   decisionAgentQuestions,
+  inputTrimSummary,
   runDecisionAgent,
 } from './decision-agent'
 import {
@@ -396,6 +403,156 @@ describe('runDecisionAgent', () => {
       expect(called).toBe(false)
     },
   )
+})
+
+describe('runDecisionAgent input limit', () => {
+  const asked = (text: string) => {
+    return question({ id: text, prompt: `The client asked: \${ask}\n\n${text}?` })
+  }
+  const fiveQuestions = config({
+    questions: ['a', 'b', 'c', 'd', 'e'].map(asked),
+    rules: [{ id: 'r1', verdict: 'auto_reply', conditions: [] }],
+    verdicts: ['auto_reply'],
+  })
+  const answersFor = (request: DecisionRequest): DecisionAnswer[] => {
+    return request.questions.map((q) => ({ id: q.id, type: 'boolean', probability: 0.1 }))
+  }
+  const capped = (
+    maxStateChars: number,
+    seen: DecisionRequest[],
+    refuseOver = Infinity,
+  ): Decider => {
+    const decide = async (request: DecisionRequest) => {
+      seen.push(request)
+      if (JSON.stringify(request).length > refuseOver) {
+        throw new DecisionStateTooLargeError('too large')
+      }
+      return { modelId: 'venice:jev-1', answers: answersFor(request) }
+    }
+    return Object.assign(decide, { maxStateChars })
+  }
+
+  // A client who pastes a whole document into chat binds it into every
+  // question that reads `${ask}` — five copies of it in one request.
+  test('a long variable read by every question is cut until the request fits', async () => {
+    const seen: DecisionRequest[] = []
+    const result = await runDecisionAgent({
+      config: fiveQuestions,
+      state: 'The short reply being judged.',
+      variables: { ask: 'pasted guideline text '.repeat(20_000) },
+      getDecider: () => capped(20_000, seen),
+    })
+    expect(result.verdict).toBe('auto_reply')
+    expect(seen).toHaveLength(1)
+    expect(JSON.stringify(seen[0]).length).toBeLessThanOrEqual(20_000)
+    expect(seen[0].state).toBe('The short reply being judged.')
+    for (const q of seen[0].questions) {
+      expect(q.prompt).toStartWith('The client asked: pasted guideline text')
+      expect(q.prompt).toContain('chars cut from the middle')
+      expect(q.prompt).toEndWith(`${q.id}?`)
+    }
+    // Reported, never silent: which value, from what, to what, read how often.
+    expect(result.inputTrim?.limitChars).toBe(20_000)
+    expect(result.inputTrim?.retries).toBe(0)
+    expect(result.inputTrim?.values).toEqual([
+      expect.objectContaining({ field: 'ask', fromChars: 440_000, reads: 5 }),
+    ])
+  })
+
+  // People type their question after a paste as often as before it.
+  test('a cut keeps the end of the value, not just the start', async () => {
+    const seen: DecisionRequest[] = []
+    await runDecisionAgent({
+      config: fiveQuestions,
+      state: 'reply',
+      variables: { ask: `${'pasted '.repeat(50_000)}So can I ship this?` },
+      getDecider: () => capped(20_000, seen),
+    })
+    expect(seen[0].questions[0].prompt).toContain('So can I ship this?')
+  })
+
+  test('an oversize object state is cut to JSON text', async () => {
+    const seen: DecisionRequest[] = []
+    await runDecisionAgent({
+      config: config(),
+      state: { document: 'clause '.repeat(50_000) },
+      getDecider: () => capped(10_000, seen),
+    })
+    expect(JSON.stringify(seen[0]).length).toBeLessThanOrEqual(10_000)
+    expect(seen[0].state).toStartWith('{"document":"clause clause')
+  })
+
+  test('a request that fits is sent untouched', async () => {
+    const seen: DecisionRequest[] = []
+    const state = { reply: 'fine' }
+    await runDecisionAgent({
+      config: fiveQuestions,
+      state,
+      variables: { ask: 'a short question' },
+      getDecider: () => capped(60_000, seen),
+    })
+    expect(seen[0].state).toEqual(state)
+    expect(seen[0].questions[0].prompt).toBe('The client asked: a short question\n\na?')
+  })
+
+  test('a request that fits reports no trim', async () => {
+    const result = await runDecisionAgent({
+      config: fiveQuestions,
+      state: 'reply',
+      variables: { ask: 'short' },
+      getDecider: () => capped(60_000, []),
+    })
+    expect(result.inputTrim).toBeUndefined()
+  })
+
+  test('a size refusal is retried smaller', async () => {
+    const seen: DecisionRequest[] = []
+    const result = await runDecisionAgent({
+      config: fiveQuestions,
+      state: 'reply',
+      variables: { ask: 'x'.repeat(100_000) },
+      // The char estimate overshoots what the provider really takes.
+      getDecider: () => capped(20_000, seen, 15_000),
+    })
+    expect(seen).toHaveLength(2)
+    expect(JSON.stringify(seen[1]).length).toBeLessThanOrEqual(15_000)
+    expect(result.inputTrim?.retries).toBe(1)
+    expect(result.inputTrim?.limitChars).toBeLessThan(15_000)
+  })
+
+  test('a decider with no known limit gets the request as it is', async () => {
+    const seen: DecisionRequest[] = []
+    const ask = 'y'.repeat(100_000)
+    await runDecisionAgent({
+      config: fiveQuestions,
+      state: 'reply',
+      variables: { ask },
+      getDecider: () => {
+        return async (request: DecisionRequest) => {
+          seen.push(request)
+          return { modelId: 'm', answers: answersFor(request) }
+        }
+      },
+    })
+    expect(seen[0].questions[0].prompt).toContain(ask)
+  })
+})
+
+describe('inputTrimSummary', () => {
+  test('names each cut value, its sizes and how many questions read it', () => {
+    expect(
+      inputTrimSummary({
+        limitChars: 60_000,
+        retries: 0,
+        values: [
+          { field: 'clientMessage', fromChars: 480_312, toChars: 9_104, reads: 5 },
+          { field: 'state', fromChars: 70_000, toChars: 9_104, reads: 5 },
+        ],
+      }),
+    ).toBe(
+      'Input too long for the decision model (limit ~60,000 chars) — trimmed, keeping the start and end: ${clientMessage} 480,312 → 9,104 chars (read by 5 questions); the judged value 70,000 → 9,104 chars.',
+    )
+  })
 })
 
 describe('decisionAgentConfigIssues', () => {

@@ -55,6 +55,7 @@ No error and no log lines usually means it died before the walk began. On the du
 - **Iteration items.** Each item's inner steps are recorded with `parentNodeId` = the iteration node's id and `itemIndex` = the item's position (top-level steps carry no parent and item index `-1`). Filter by those to read one item.
 - **Sub-agents.** A delegating agent's spawned sub-agents are recorded as child steps under the agent's node (`parentNodeId` = that node, `itemIndex` = spawn order), node id `sub:<nodeId>:<n>`, with the sub-agent's own tool calls in their `meta`. See [[agents/sub-agents]].
 - **`continueOnError` nodes** fail quietly by design: the step is `failed`, the run continues, and refs to it resolve to `null`.
+- **Decisions made on trimmed input.** When a decision agent's state plus filled-in questions exceed its model's input limit, the longest values are cut from the middle and the node still succeeds. It is never silent: the node writes a `warn` log line starting `✂`, its step `meta.inputTrim` lists each cut value (`field`, `fromChars`, `toChars`, `reads`), and the host's Sentry gets a warning event grouped per node. A verdict that looks wrong on a long client message starts here. See [[agents/decision]].
 - **Thin or cut-off answers** are often budget stops, not prompt problems: `list_agent_calls({ agentId })` reports `stoppedOnTokenBudget` / `stoppedOnContextLimit` per real execution.
 
 ## Cross-run views
