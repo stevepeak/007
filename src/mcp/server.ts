@@ -12,11 +12,8 @@ import { WF_MCP_INSTRUCTIONS } from './tools-docs'
 // Assembling the MCP server from the tool definitions.
 //
 // The definitions themselves are in `tools*.ts` and the catalog in
-// `catalog.ts`; this file owns only the stdio registration.
-
-// Re-exported: this was their home before `describe.ts` needed the catalog
-// without the MCP SDK attached, and every caller still asks the server for it.
-export { allTools, selectTools } from './catalog'
+// `catalog.ts`; this file owns only registering them on an `McpServer`, which
+// `http.ts` serves over Streamable HTTP.
 
 export type CreateWfMcpServerOptions = {
   client: WfDataClient

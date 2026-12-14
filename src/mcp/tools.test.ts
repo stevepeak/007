@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import type { WfDataClient, WfFeedbackRow } from '../server/protocol'
 
-import { allTools, selectTools } from './server'
+import { allTools, selectTools } from './catalog'
 import {
   formatZodIssues,
   notFound,
@@ -34,7 +34,7 @@ describe('the tool catalog', () => {
   // Pinned as a LIST, not a count: `readOnly` is the only thing standing between
   // a read-only session and a mutation, and it is one boolean per definition. A
   // tool added with the flag left at its neighbor's value would otherwise reach
-  // an un-flagged `wf-mcp` in silence.
+  // a read-only session in silence.
   //
   // Four of these are writes for a reason other than editing a definition:
   // `run_eval`, `run_agent_preview` and `run_decision_preview` spend real

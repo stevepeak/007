@@ -29,7 +29,7 @@ The SDK is deliberately generic. It ships **behavior**; the host supplies
 | Cloudflare runtime (`GraphWorkflow`, `RunRoom`, `startGraphRun`) | ✅                | wrangler bindings                               |
 | RPC dispatch (`createWfSdkHandlers`)                             | ✅                | route auth + `{ userId? }`, the `WfDb`          |
 | Editor / run-viewer / hub UI (`WfApp`)                           | ✅                | router adapter, design-system primitives        |
-| MCP tool catalog + `wf-mcp` bin (`mcp/catalog.ts`)               | ✅                | a headless credential (a bearer secret)         |
+| MCP tool catalog + HTTP handler (`createWfMcpHandler`)           | ✅                | the route + your auth (who is calling, scopes)  |
 | Model provider (`getModel` + `listModels` + `listProviders`)     |                   | ✅                                              |
 | Decision provider (`getDecider` + the two decision catalogs)     | verdicts + the node, tool & eval check | ✅ the provider — or flip `decisionsViaChatModels` (§2) |
 | Provider spend budgets (`fetchProviderBudget`, optional)         | the cards + meter | ✅ the balance call (omit → no cards)           |
@@ -1382,13 +1382,10 @@ and evals. It is a thin shell over `WfDataClient`: every call goes through the
 same dispatcher as the mounted route, so it gets the same input validation, the
 same `wf_change` audit log, and every host hook you wired above.
 
-It is served over **Streamable HTTP**, as a route in your own app. It used to
-ship as a stdio bin (`wf-mcp`) admitted by one shared secret, and the change
-was not about transport: a stdio server runs on the reader's machine and can
-only carry a credential someone put there by hand, so every caller collapsed
-into one service identity and the change feed could never name a person. An
-HTTP endpoint can sit behind your app's own authorization and learn who is
-calling from the token.
+It is served over **Streamable HTTP**, as a route in your own app. An HTTP
+endpoint can sit behind your app's own authorization and learn who is calling
+from the token, so every call is attributed to a person in the change feed and
+the tool set follows the caller's scopes.
 
 > ⚠️ **If your host app also ships an MCP server of its own, name the two apart
 > now.** They are unrelated servers with unrelated tool catalogs. "Connect the
@@ -1630,23 +1627,17 @@ Documentation only: no handler, no client, nothing callable.
 
 The console already renders it. **MCP** is a section of `WfApp` (`<basePath>/mcp`,
 a card on the hub under Feedback): the registration snippets for Claude Code,
-`.mcp.json` and Claude Desktop, the env/flag table, and every tool with its real
+`.mcp.json` and Claude Desktop, what it will not do, and every tool with its real
 description. The origin comes from `window.location`, the tool list from the
 catalog, so the page describes the deployment it is being read on and cannot
 document a server that isn't running.
 
-**Development / Production is a picker, not two setups.** `wf-mcp` speaks stdio:
-the client spawns it on the reader's own machine, so there is no deployed copy
-of it and "connect to production" is one environment variable. Readers reliably
-assume the opposite — a local path next to an origin looks like a local-only
-recipe — so the page says it outright and lets you flip the target.
-
-Only ONE target is ever knowable: the deployment serving the page. The other is
-labelled `placeholder` and filled with `localhost:3000` or an RFC 2606
-`example.com` host, and the page says which is which. Nothing here guesses a
-deployed hostname or a checkout path — a plausible-looking wrong URL is worse
-than an obvious stand-in, because it gets pasted. Open the page on the
-deployment you want and it fills its own URL in.
+**The page connects to the deployment serving it.** Only that one origin is
+knowable, so there is no environment picker: open the page on the deployment
+you want and it fills its own URL in. Nothing here guesses a deployed hostname
+or a checkout path — a plausible-looking wrong URL is worse than an obvious
+stand-in, because it gets pasted. A server-rendered pass, which has no origin
+yet, shows an RFC 2606 placeholder.
 
 Being inside the console rather than at a host route is deliberate: this is the
 _workflow_ MCP, and a host that later exposes an MCP for its own product needs
@@ -1846,7 +1837,7 @@ that names no declared field.
 
 ### 5c. Inbound: MCP connectors
 
-The mirror image of 5b. `wf-mcp` points an outside client at YOUR deployment;
+The mirror image of 5b. The MCP server points an outside client at YOUR deployment;
 a **connector** points your deployment at an outside MCP server, and its tools
 become ordinary 007 tools — pickable in an agent's tool list, droppable as Tool
 nodes, visible on the Tools page, runnable in the playground. Nothing about a
@@ -2274,9 +2265,8 @@ boundary; it is `unknown` to the SDK and you cast it in `getModel` /
 The same entry point exports **`runEval`**, the Goal orchestrator: it creates the
 umbrella eval run, starts a real run per Sample, waits for each to reach a
 terminal status, and grades it — concurrency-capped, with `onStart` /
-`onProgress` callbacks. It lived in the eval report's React hook until `wf-mcp`
-needed it, and nothing in it was ever browser code (a `WfDataClient` and
-`setTimeout`); only the module was. `package-exports.test.ts` now walks every
+`onProgress` callbacks. It is shared by the UI and the MCP tools, and holds no
+browser code (a `WfDataClient` and `setTimeout`). `package-exports.test.ts` walks every
 non-`/ui` entry point's import closure and fails if React or `@tanstack/*`
 reappears in it, because that regression is one added import and is otherwise
 silent — both tsconfig projects still compile.

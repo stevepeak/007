@@ -18,7 +18,6 @@ export function EditorSection({
   title,
   description,
   badge,
-  actions,
   collapsible = false,
   defaultCollapsed = false,
   children,
@@ -32,8 +31,6 @@ export function EditorSection({
    * section still says why it's folded.
    */
   badge?: ReactNode
-  /** Optional controls pinned to the right of the header (filters, toggles). */
-  actions?: ReactNode
   /** Let the header fold the body away. */
   collapsible?: boolean
   /**
@@ -100,7 +97,6 @@ export function EditorSection({
         ) : (
           header
         )}
-        {actions ? <div className="shrink-0">{actions}</div> : null}
       </header>
       {open ? <div className="space-y-4 p-4">{children}</div> : null}
     </section>

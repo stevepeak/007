@@ -3,7 +3,7 @@ import { cn } from '../../cn'
 // Small, shared presentational atoms for the run report.
 
 // A single small dot + word — the calm, scannable status marker for a table row
-// (the full colored badge stays on the run-level summary only).
+// (the full colored badge stays on the run-level summary only — RunStatusBadge).
 export function StatusDot({ status }: { status: string }) {
   const tone =
     status === 'pass'
@@ -16,28 +16,6 @@ export function StatusDot({ status }: { status: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium', tone.text)}>
       <span className={cn('size-1.5 rounded-full', tone.dot)} />
-      {status}
-    </span>
-  )
-}
-
-// The filled status pill used on the run-level summary header.
-export function VerdictBadge({ status }: { status: string }) {
-  const tone =
-    status === 'pass' || status === 'completed'
-      ? 'bg-emerald-50 text-emerald-700'
-      : status === 'error'
-        ? 'bg-amber-50 text-amber-700'
-        : status === 'fail' || status === 'failed' || status === 'cancelled'
-          ? 'bg-red-50 text-red-700'
-          : 'bg-neutral-100 text-neutral-500'
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium',
-        tone,
-      )}
-    >
       {status}
     </span>
   )

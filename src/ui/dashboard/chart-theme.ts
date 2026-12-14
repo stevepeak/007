@@ -54,9 +54,6 @@ export const CHROME = {
   primary: '#0b0b0b',
 } as const
 
-/** Width of the surface gap that separates touching marks. */
-export const SURFACE_GAP = 2
-
 /**
  * Map series keys to colors so a color follows its ENTITY, not its rank.
  *

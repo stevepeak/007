@@ -4,7 +4,8 @@ import { describe, expect, test } from 'bun:test'
 
 import type { WfDataClient } from '../server/protocol'
 
-import { allTools, createWfMcpServer } from './server'
+import { allTools } from './catalog'
+import { createWfMcpServer } from './server'
 import type { WfMcpTool } from './tools'
 
 /**
@@ -74,7 +75,7 @@ describe('the write gate', () => {
   })
 
   // Over the REAL catalog, not a fixture: this is the gate a person relies on
-  // when they run `wf-mcp` without `--write` against production.
+  // when they connect without the write scope against production.
   test('the real catalog hides eval authoring until --write', async () => {
     const readOnly = await connect({ tools: allTools() })
     const names = (await readOnly.listTools()).tools.map((t) => t.name)

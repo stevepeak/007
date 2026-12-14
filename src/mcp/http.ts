@@ -6,11 +6,9 @@ import { createWfMcpServer } from './server'
 
 // Serving the MCP catalog over Streamable HTTP, as a plain fetch handler.
 //
-// This is the transport the stdio `wf-mcp` bin used to be. The move was not
-// about transport preference — it is what made per-user authorization possible
-// at all. A stdio server runs on the reader's own machine and can only carry a
-// credential someone put there by hand; an HTTP endpoint can sit behind the
-// app's own OAuth and learn who is calling from the token itself.
+// This is the only MCP transport. An HTTP endpoint can sit behind the host's
+// own OAuth and learn who is calling from the token itself, which is what makes
+// per-user authorization and per-scope tool sets possible.
 //
 // Deliberately STATELESS (`sessionIdGenerator: undefined`). A Worker isolate is
 // not a place to keep session state: the next request may land in a different
@@ -41,8 +39,8 @@ export type CreateWfMcpHandlerOptions = {
 /**
  * Build a fetch handler that speaks MCP over Streamable HTTP.
  *
- * One server and one transport per request. That looks wasteful next to a
- * long-lived stdio process and isn't: registering ~30 tool definitions is
+ * One server and one transport per request. That looks wasteful and isn't:
+ * registering ~30 tool definitions is
  * assembling objects from a static catalog, and it is the only construction
  * that can be correct when the tool SET depends on the caller's scopes.
  */

@@ -13,9 +13,8 @@ import { formatDurationMs, formatUsd } from '../../cost'
 import { isEvalRunInFlight, useAgents } from '../../hooks'
 import { WfLink } from '../../nav'
 import { pendingLabel } from '../../query-state'
-import { formatTimestamp, PassRate, Score } from '../shared'
+import { formatTimestamp, PassRate, RunStatusBadge, Score } from '../shared'
 
-import { VerdictBadge } from './atoms'
 import { changedSampleCount } from './drift-model'
 
 // The run summary card: the Agent › Goal › Run identity line + status, over the
@@ -43,7 +42,7 @@ export function RunHeader({
     <div className="rounded-lg border border-neutral-200 bg-white p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <TargetBreadcrumb results={results} runId={run.id} />
-        <VerdictBadge status={run.status} />
+        <RunStatusBadge status={run.status} />
         {running && (
           <span className="text-xs text-neutral-400">updating live…</span>
         )}

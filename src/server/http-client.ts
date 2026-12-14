@@ -2,8 +2,7 @@ import { createWfDataClient } from './data-client'
 import type { WfDataClient } from './protocol'
 
 // Browser-side data client — talks to the host-mounted `createWfSdkHandlers`
-// route over the one-POST RPC protocol. Injected into the UI via `WfSdkProvider`,
-// and used by `wf-mcp` to reach a host it isn't running inside.
+// route over the one-POST RPC protocol. Injected into the UI via `WfSdkProvider`.
 //
 // Only the transport lives here; which method takes what, and which ones need a
 // longer budget, is `data-client.ts`.

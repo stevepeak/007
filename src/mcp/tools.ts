@@ -11,14 +11,14 @@ import type {
 
 import { clip, clipTail } from './clip'
 
-// The tools `wf-mcp` exposes, defined over `WfDataClient` — the same ~70-method
+// The tools the MCP server exposes, defined over `WfDataClient` — the same ~70-method
 // interface the editor and run viewer use — so an MCP session sees exactly what
 // a person sees in the UI, validated by the same dispatcher and recorded in the
 // same `wf_change` log.
 //
 // Two conventions run through the file:
 //
-//   • Results are CLIPPED (see `server/clip.ts`). A run's step `meta` carries
+//   • Results are CLIPPED (see `clip.ts`). A run's step `meta` carries
 //     the full LLM prompt, the reasoning trace and every tool call's I/O; one
 //     unclipped `get_run` on a real trace is larger than the context it is
 //     being read into.
@@ -31,8 +31,8 @@ import { clip, clipTail } from './clip'
  * One MCP tool, in a shape the transport doesn't own.
  *
  * Declared this way rather than by calling `server.registerTool` inline so the
- * same definitions can be registered on a stdio server or a remote one, and
- * read as documentation (`describe.ts`), without being rewritten.
+ * same definitions can be registered on the MCP server, gated by `selectTools`,
+ * and read as documentation (`describe.ts`), without being rewritten.
  */
 export type WfMcpTool = {
   name: string

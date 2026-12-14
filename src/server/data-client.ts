@@ -7,7 +7,7 @@ import type { WfDataClient } from './protocol'
 // longer budget — lives here once and the caller supplies only the send
 // (`createHttpWfDataClient` supplies a `fetch`). Keeping the map apart from the
 // transport is what lets a tool written against `WfDataClient` run unchanged in
-// a browser and in `wf-mcp`.
+// a browser and on the server.
 
 /**
  * One RPC call: a method name, its wire params, and an optional per-method

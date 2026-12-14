@@ -47,18 +47,15 @@ const DEFAULT_BODY_H = 224
 // both thin compositions of it.
 export function BottomTray({
   tabs,
-  initialOpen = true,
   onClose,
 }: {
   tabs: TrayTab[]
-  /** Whether the body starts expanded. The tab strip always shows. */
-  initialOpen?: boolean
   /** When set, a dismiss button sits beside the collapse chevron — for a tray
    *  that exists only while something is selected, so closing it means letting
    *  that selection go rather than just hiding the body. */
   onClose?: () => void
 }) {
-  const [open, setOpen] = useState(initialOpen)
+  const [open, setOpen] = useState(true)
   const [activeId, setActiveId] = useState<string>(tabs[0]?.id ?? '')
   // Persisted body height; restored when the dock is re-opened via a tab/chevron.
   const [bodyHeight, setBodyHeight] = useState(DEFAULT_BODY_H)

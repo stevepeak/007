@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { nodeKindDescriptor, type NodeKindIconName } from '../../engine'
+import type { NodeKindIconName } from '../../engine'
 
 // The one place icon NAMES from the engine's node-kind registry become React
 // components. The engine carries names because it depends only on `ai` + `zod`
@@ -49,10 +49,4 @@ const NODE_KIND_ICONS: Record<NodeKindIconName, LucideIcon> = {
 
 export function nodeKindIcon(name: NodeKindIconName): LucideIcon {
   return NODE_KIND_ICONS[name]
-}
-
-/** Icon for a node kind, or undefined when the string isn't a known kind. */
-export function iconForNodeKind(kind: string): LucideIcon | undefined {
-  const descriptor = nodeKindDescriptor(kind)
-  return descriptor ? NODE_KIND_ICONS[descriptor.icon] : undefined
 }

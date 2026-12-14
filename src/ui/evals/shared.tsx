@@ -150,18 +150,13 @@ const CAPABILITY_META = [
 
 export function CapabilityBadges({
   capabilities,
-  only,
   className,
 }: {
   capabilities: ModelCapabilities | undefined
-  /** Restrict to a subset of capabilities (e.g. just the ones a picker gates on). */
-  only?: ReadonlyArray<keyof ModelCapabilities>
   className?: string
 }) {
   if (!capabilities) return null
-  const shown = CAPABILITY_META.filter(
-    (c) => capabilities[c.key] && (!only || only.includes(c.key)),
-  )
+  const shown = CAPABILITY_META.filter((c) => capabilities[c.key])
   if (shown.length === 0) return null
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>

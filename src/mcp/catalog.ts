@@ -19,9 +19,8 @@ import { workflowReadTools, workflowWriteTools } from './tools-workflows'
 // which of them a surface gets.
 //
 // Kept apart from `server.ts` so the list can be read without the transport:
-// the stdio server pulls in `@modelcontextprotocol/sdk`, and `describe.ts` (a
-// host's "connect the MCP" page) runs in a Cloudflare Worker where that has no
-// business being bundled.
+// `server.ts` pulls in `@modelcontextprotocol/sdk`, and `describe.ts` (a host's
+// "connect the MCP" page) has no business bundling it.
 
 /** Every tool this build knows about, read and write alike. */
 export function allTools(): WfMcpTool[] {

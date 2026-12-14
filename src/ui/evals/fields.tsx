@@ -173,33 +173,6 @@ export function BoolPicker({
   )
 }
 
-export function TextField({
-  label,
-  value,
-  placeholder,
-  onCommit,
-}: {
-  label: string
-  value: string
-  placeholder?: string
-  onCommit: (v: string) => void
-}) {
-  const { Input, Label } = useWfComponents()
-  const field = useCommittedField(value, onCommit)
-  return (
-    <div className="space-y-1">
-      <Label>{label}</Label>
-      <Input
-        value={field.value}
-        placeholder={placeholder}
-        onChange={(e) => field.onChange(e.target.value)}
-        onBlur={field.onBlur}
-        className="font-mono text-xs"
-      />
-    </div>
-  )
-}
-
 /** A selectable field from a target's schema — drives the path dropdown. */
 type PathOption = {
   value: string

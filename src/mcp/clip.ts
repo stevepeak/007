@@ -10,9 +10,9 @@
 // the limit: one that only some of them enforce is a limit that quietly stops
 // applying the day a tool moves between files.
 //
-// It lives in `mcp/` (it was `server/clip.ts` until ART-189) because the MCP
-// tools are its only callers and `mcp` sits BELOW `server`: it was the one
-// VALUE import that made `mcp → server` more than a type dependency.
+// It lives in `mcp/` because the MCP tools are its only callers and `mcp` sits
+// BELOW `server`: a value import from `server` would make `mcp → server` more
+// than a type dependency.
 
 import { truncate } from '../engine/text'
 
