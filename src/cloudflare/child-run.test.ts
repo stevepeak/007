@@ -232,6 +232,30 @@ describe('a callee is always a child run', () => {
   })
 })
 
+describe('an eval draft stays with the agent under test', () => {
+  test('a callee runs its own published agents, not the draft', async () => {
+    // An eval of an unsaved draft whose delegated workflow calls another
+    // workflow: inherited, the draft would replace every agent node in the
+    // callee (a task agent would run as the conversation agent under test).
+    const spy = spyBindings()
+    await spawnCalleeRun(spy.env, db, {
+      ...baseArgs,
+      runContext: {
+        ...baseArgs.runContext,
+        agentOverride: { prompt: 'draft' },
+        simulate: true,
+      },
+      entry: entryOf('inline'),
+      parent: { kind: 'room', roomId: 'room-parent' },
+    })
+    const [params] = spy.started
+    expect(params.runContext.agentOverride).toBeUndefined()
+    // The other eval signals still apply to the whole run tree.
+    expect(params.runContext.simulate).toBe(true)
+    expect(params.runContext.isEval).toBe(true)
+  })
+})
+
 describe('a callee is a run of its own trigger', () => {
   test("the child row records the callee trigger kind, not the caller's", async () => {
     const spy = spyBindings()

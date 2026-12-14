@@ -308,6 +308,10 @@ function calleeRunContext(
     // A callee that names its own pool runs on it; otherwise the caller's.
     keyPoolId:
       resolveGraphKeyPoolId(args.entry.graph) ?? args.runContext.keyPoolId,
+    // The eval `agentOverride` (an unsaved draft) targets the one agent under
+    // test. A callee is never that agent: inherited, it would swap every agent
+    // node in the callee for the draft.
+    agentOverride: undefined,
   }
 }
 
