@@ -52,7 +52,7 @@ export const wfEvalRow = sqliteTable(
     // Optional free-text description of the sample, authored by the user.
     description: text('description'),
     // A tagged input variant matching the target's own contract — see
-    // EvalSampleInput ({ kind: 'task' | 'conversation' | 'trigger', … }). Rows
+    // EvalSampleInput ({ kind: 'task' | 'conversation', … }). Rows
     // written before the split hold the legacy `{ triggerInput,
     // promptVariables, seededMessages, freezeTools }` shape and are upgraded on
     // read by `parseEvalSampleInput`.

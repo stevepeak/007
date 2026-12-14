@@ -70,7 +70,7 @@ export function AgentEvalsPanel({
   // just that pointer read the other way round, and it needs no new endpoint.
   const goals = useMemo(() => {
     return (setsQuery.data ?? []).filter(
-      (s) => s.targetKind === 'agent' && s.targetId === agentId,
+      (s) => s.targetId === agentId,
     )
   }, [setsQuery.data, agentId])
 
@@ -229,10 +229,8 @@ function EmptyGoals({
   const create = async () => {
     const res = await createSet.mutateAsync({
       name: uniqueGoalName(agentName, existingNames),
-      targetKind: 'agent',
       targetId: agentId,
       targetVersion: null,
-      triggerKind: 'manual',
     })
     openAsset(`evals/${res.setId}`, { newTab: true })
   }

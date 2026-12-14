@@ -546,11 +546,13 @@ export interface WfDataClient {
   createEvalSet(input: {
     name: string
     description?: string
-    targetKind: WfEvalTargetKind
+    /** Defaults to `agent`, the only target kind. */
+    targetKind?: WfEvalTargetKind
     targetId: string
     /** Version pin for the target: null/omitted floats to latest. */
     targetVersion?: number | null
-    triggerKind: string
+    /** Defaults to `manual`: a goal always runs through its manual wrapper. */
+    triggerKind?: string
   }): Promise<{ setId: string }>
   updateEvalSet(input: {
     setId: string

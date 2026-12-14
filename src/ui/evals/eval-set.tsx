@@ -278,7 +278,6 @@ function TargetRow({
     if (!canSave) return
     await updateSet.mutateAsync({
       setId,
-      targetKind: 'agent',
       targetId: draft.agentId,
       targetVersion: draft.version,
     })

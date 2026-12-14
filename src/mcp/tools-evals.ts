@@ -205,7 +205,7 @@ async function resolveTargetContract(
       agent.inputVariables,
     ),
     // Not the caller's choice: a goal is always started through the manual
-    // wrapper (`resolveEvalTarget`), whatever the set records.
+    // wrapper (`ensureAgentEvalWrapper`), whatever the set records.
     triggerKind: MANUAL_TRIGGER_KIND,
     // Null (unknown) rather than [] (known-empty) when the agent has never
     // been published: the difference decides whether a fixture warning is a
@@ -438,7 +438,6 @@ export function evalWriteTools(): WfMcpTool[] {
         const { setId } = await client.createEvalSet({
           name,
           description: optString(args.description),
-          targetKind: 'agent',
           targetId,
           targetVersion:
             typeof args.targetVersion === 'number' ? args.targetVersion : null,
@@ -527,7 +526,6 @@ export function evalWriteTools(): WfMcpTool[] {
           setId,
           name: optString(args.name),
           targetId,
-          targetKind: targetId ? 'agent' : undefined,
           targetVersion: float ? null : pin,
           archived:
             typeof args.archived === 'boolean' ? args.archived : undefined,

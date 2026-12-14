@@ -16,12 +16,11 @@ import {
   buildAgentWrapperGraph,
   ensureAgentEvalWrapper,
   evalWrapperName,
-  resolveEvalTarget,
 } from './wrapper'
 
 // Fix for the version pin that never was. A Goal's `targetVersion` was stored,
 // rendered in the UI as "pinned v3", and frozen into every result's snapshot —
-// but never reached `resolveEvalTarget`, so the eval graded LATEST regardless.
+// but never reached the wrapper, so the eval graded LATEST regardless.
 // These run against a real migrated database because the whole bug lived in the
 // db-backed half of the resolver, which the pure builder tests can't reach.
 
@@ -53,16 +52,13 @@ async function agentWithTwoVersions(db: WfDb) {
   return agentId
 }
 
-describe('resolveEvalTarget — agent version pin', () => {
+describe('ensureAgentEvalWrapper — agent version pin', () => {
   test('a pinned goal resolves, and its wrapper is named for the pin', async () => {
     const db = freshDb()
     const agentId = await agentWithTwoVersions(db)
 
-    const resolved = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 2 },
-    )
-    expect(resolved.triggerKind).toBe('manual')
+    const resolved = await ensureAgentEvalWrapper(db, { agentId, version: 2 })
+    expect(resolved.workflowVersionId).toBeTruthy()
 
     const wrapper = await findWorkflowByName(db, evalWrapperName(agentId, 2))
     expect(wrapper).not.toBeNull()
@@ -74,10 +70,7 @@ describe('resolveEvalTarget — agent version pin', () => {
 
     // The message is literally what a user reads in the report's error banner,
     // so its shape is part of the contract, not an implementation detail.
-    const err = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 9 },
-    ).then(
+    const err = await ensureAgentEvalWrapper(db, { agentId, version: 9 }).then(
       () => null,
       (e: unknown) => e as Error,
     )
@@ -90,14 +83,8 @@ describe('resolveEvalTarget — agent version pin', () => {
     const db = freshDb()
     const agentId = await agentWithTwoVersions(db)
 
-    const v1 = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 1 },
-    )
-    const v2 = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 2 },
-    )
+    const v1 = await ensureAgentEvalWrapper(db, { agentId, version: 1 })
+    const v2 = await ensureAgentEvalWrapper(db, { agentId, version: 2 })
     // Sharing a cached wrapper across pins is precisely how the pin would be
     // silently lost again.
     expect(v1.workflowVersionId).not.toBe(v2.workflowVersionId)
@@ -107,14 +94,8 @@ describe('resolveEvalTarget — agent version pin', () => {
     const db = freshDb()
     const agentId = await agentWithTwoVersions(db)
 
-    const first = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 2 },
-    )
-    const second = await resolveEvalTarget(
-      db,
-      { id: agentId, version: 2 },
-    )
+    const first = await ensureAgentEvalWrapper(db, { agentId, version: 2 })
+    const second = await ensureAgentEvalWrapper(db, { agentId, version: 2 })
     // `ensureAgentEvalWrapper` rebuilds and structurally compares the graph on
     // every call. If a pinned graph didn't compare equal to its stored copy,
     // every eval cell would publish a new wrapper version.
@@ -125,10 +106,7 @@ describe('resolveEvalTarget — agent version pin', () => {
     const db = freshDb()
     const agentId = await agentWithTwoVersions(db)
 
-    const resolved = await resolveEvalTarget(
-      db,
-      { id: agentId },
-    )
+    const resolved = await ensureAgentEvalWrapper(db, { agentId })
     expect(resolved.workflowVersionId).toBeTruthy()
     expect(await findWorkflowByName(db, evalWrapperName(agentId))).not.toBeNull()
   })

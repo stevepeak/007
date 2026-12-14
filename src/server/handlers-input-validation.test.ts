@@ -4,7 +4,7 @@ import type { z } from 'zod'
 import { buildStarterGraph } from '../engine/graph-builders'
 
 import { createWfSdkHandlers } from './handlers'
-import type { wfInputSchemas } from './handlers/input-schemas'
+import { wfInputSchemas } from './handlers/input-schemas'
 import type { CreateWfSdkHandlersOptions } from './handlers/shared'
 import type { WfDataClient } from './protocol'
 
@@ -60,6 +60,15 @@ describe('dispatcher input validation', () => {
     const handle = createWfSdkHandlers(options())
     const res = await handle(post('createEvalSet', { name: 'goals' }))
     expect(res.status).toBe(400)
+  })
+
+  test('createEvalSet defaults the target and trigger kinds a client omits', () => {
+    const parsed = wfInputSchemas.createEvalSet.parse({
+      name: 'goals',
+      targetId: 'ag_1',
+    })
+    expect(parsed.targetKind).toBe('agent')
+    expect(parsed.triggerKind).toBe('manual')
   })
 
   test('passes a rich payload through intact instead of stripping it', async () => {

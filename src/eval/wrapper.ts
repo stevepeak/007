@@ -240,21 +240,3 @@ async function currentWrapperVersion(
     return { workflowId, workflowVersionId: winner }
   }
 }
-
-/**
- * Resolve an eval set's target agent to its manual wrapper's concrete
- * `workflowVersionId` + the trigger kind to start it under. An unresolvable pin
- * throws — see the module header for why it must not float.
- */
-export async function resolveEvalTarget(
-  db: WfDb,
-  target: { id: string; version?: number | null },
-  opts?: { createdBy?: string },
-): Promise<{ workflowVersionId: string; triggerKind: string }> {
-  const { workflowVersionId } = await ensureAgentEvalWrapper(db, {
-    agentId: target.id,
-    version: target.version ?? null,
-    createdBy: opts?.createdBy,
-  })
-  return { workflowVersionId, triggerKind: MANUAL_TRIGGER_KIND }
-}

@@ -95,10 +95,8 @@ export function useCreateEvalSet() {
       input: {
         name: string
         description?: string
-        targetKind: WfEvalTargetKind
         targetId: string
         targetVersion?: number | null
-        triggerKind: string
       },
     ) => client.createEvalSet(input),
     () => [keys.evalSetsAll],
@@ -160,7 +158,7 @@ export function useDeleteEvalRow(setId: string) {
 }
 
 // The orchestrator itself lives in `../eval/run-eval` — it is framework-free and
-// shared with `wf-mcp`, which cannot import this file (react-query). Re-exported
+// shared with the MCP tools, which cannot import this file (react-query). Re-exported
 // here so UI callers keep importing eval things from the eval hooks module.
 export {
   DEFAULT_EVAL_CONCURRENCY,

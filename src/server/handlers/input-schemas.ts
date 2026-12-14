@@ -7,6 +7,7 @@ import {
   wfRuntimeSettingsPatchSchema,
   type WfRuntimeSettingKey,
 } from '../../engine/settings'
+import { MANUAL_TRIGGER_KIND } from '../../engine/trigger-registry'
 import {
   WF_CHANGE_ENTITY_KINDS,
   WF_EVAL_TARGET_KINDS,
@@ -332,10 +333,12 @@ export const wfInputSchemas = {
   createEvalSet: z.object({
     name: z.string().min(1),
     description: z.string().optional(),
-    targetKind: z.enum(WF_EVAL_TARGET_KINDS),
+    // A goal targets an agent and is started through its manual wrapper, so
+    // both kinds have one value today; clients may omit them.
+    targetKind: z.enum(WF_EVAL_TARGET_KINDS).default('agent'),
     targetId: z.string().min(1),
     targetVersion: z.number().nullable().optional(),
-    triggerKind: z.string().min(1),
+    triggerKind: z.string().min(1).default(MANUAL_TRIGGER_KIND),
   }),
   updateEvalSet: z.object({
     setId: z.string().min(1),

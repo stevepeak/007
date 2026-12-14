@@ -12,7 +12,7 @@ import {
 } from './wrapper'
 
 // Phase 5 — the wrapper graph builder is pure. The db-backed
-// `ensureAgentEvalWrapper` / `resolveEvalTarget` (including version-pin
+// `ensureAgentEvalWrapper` (including version-pin
 // resolution) are covered in `wrapper-pin.test.ts` against a migrated
 // in-memory database.
 

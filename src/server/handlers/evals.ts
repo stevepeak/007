@@ -15,13 +15,14 @@ import {
 } from '../../engine/eval-schema'
 import { agentConfigSchema } from '../../engine/graph'
 import { resolveKeyPool } from '../../engine/key-pools'
+import { MANUAL_TRIGGER_KIND } from '../../engine/trigger-registry'
 import {
   collectSeededToolCalls,
   decisionInvocation,
   goalPinError,
   gradeRow,
   type GradeDeciderFactory,
-  resolveEvalTarget,
+  ensureAgentEvalWrapper,
   evalInvocation,
   rollup,
   type GradeStep,
@@ -341,9 +342,6 @@ export function buildEvalHandlers<TDeps>(
     },
 
     createEvalSet: async (c) => {
-      // `targetKind` used to be defaulted to 'agent' here, which quietly
-      // disagreed with the schema that has always REQUIRED it — the handler was
-      // defending against a value the dispatcher could not let through.
       const { name, targetId, triggerKind, targetKind } = c.params
       const p = c.params
       await requireEvalTarget(c.db, { id: targetId })
@@ -565,19 +563,16 @@ export function buildEvalHandlers<TDeps>(
       // Before resolving: a dangling target id would otherwise persist a junk
       // wrapper for an agent that doesn't exist.
       await requireEvalTarget(c.db, { id: set.targetId })
-      // Resolve the target to its hidden wrapper's concrete version and the
-      // trigger kind to start under, before handing the host the run.
-      const resolved = await resolveEvalTarget(
-        c.db,
-        {
-          id: set.targetId,
-          // The Goal's pin. Passing it is what makes "pinned v3" in the UI and
-          // `targetVersion: 3` in the frozen snapshot true statements about the
-          // version that actually ran.
-          version: set.targetVersion,
-        },
-        { createdBy: c.ctx.userId },
-      )
+      // Resolve the target to its hidden manual wrapper's concrete version
+      // before handing the host the run.
+      const resolved = await ensureAgentEvalWrapper(c.db, {
+        agentId: set.targetId,
+        // The Goal's pin. Passing it is what makes "pinned v3" in the UI and
+        // `targetVersion: 3` in the frozen snapshot true statements about the
+        // version that actually ran.
+        version: set.targetVersion,
+        createdBy: c.ctx.userId,
+      })
       // The Sample's authored input + tools become the engine's run signals.
       // One translation, in `evalInvocation` — the handler no longer decides
       // which of several overlapping fields wins.
@@ -587,7 +582,7 @@ export function buildEvalHandlers<TDeps>(
         rowId,
         target: { kind: set.targetKind, id: set.targetId },
         workflowVersionId: resolved.workflowVersionId,
-        triggerKind: resolved.triggerKind,
+        triggerKind: MANUAL_TRIGGER_KIND,
         triggerInput: invocation.triggerInput,
         promptVariables: invocation.promptVariables,
         fixtures: invocation.fixtures,
@@ -663,7 +658,7 @@ export function buildEvalHandlers<TDeps>(
       }
 
       // The draft override wins, then the Goal's pin, then latest published —
-      // the same precedence `resolveEvalTarget` applies, minus the wrapper. A
+      // the same precedence `ensureAgentEvalWrapper` applies, minus the wrapper. A
       // pin that names nothing THROWS rather than floating: the frozen
       // snapshot records `targetVersion`, so a silent float would make the
       // stored result a lie about what was graded.

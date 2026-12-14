@@ -54,7 +54,7 @@ export function useCreateSampleForm({
   const setsQuery = useEvalSets()
   const goals = useMemo(() => {
     return (setsQuery.data ?? []).filter(
-      (s) => s.targetKind === 'agent' && s.targetId === agentId,
+      (s) => s.targetId === agentId,
     )
   }, [setsQuery.data, agentId])
 
@@ -100,10 +100,8 @@ export function useCreateSampleForm({
       if (creatingNewGoal) {
         const res = await createSet.mutateAsync({
           name: newGoalName.trim(),
-          targetKind: 'agent',
           targetId: agentId,
           targetVersion: agentNode.config.version ?? null,
-          triggerKind: 'manual',
         })
         setId = res.setId
       }

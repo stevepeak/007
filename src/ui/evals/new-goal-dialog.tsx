@@ -52,10 +52,8 @@ export function NewGoalDialog({ open, onClose, onCreated }: NewGoalDialogProps) 
         agent.name,
         (setsQuery.data ?? []).map((s) => s.name),
       ),
-      targetKind: 'agent',
       targetId: target.agentId,
       targetVersion: target.version,
-      triggerKind: 'manual',
     })
     onCreated(res.setId)
   }
