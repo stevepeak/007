@@ -1,6 +1,8 @@
 export {
   agentConfigSchema,
   DEFAULT_MAX_TURNS,
+  DEFAULT_MAX_TOOL_FAILURES,
+  MAX_TOOL_FAILURES_CEILING,
   agentInputVariables,
   AGENT_INPUT_KINDS,
   structuredInputFields,

@@ -235,7 +235,7 @@ export function connectorReadTools(): WfMcpTool[] {
       name: 'list_tool_invocations',
       title: 'List tool invocations',
       description: [
-        'Recent real calls of one tool, across every run: the arguments it was actually invoked with, what it returned, and whether it failed. The answer to "is this tool being called correctly?" — which otherwise meant paging list_runs and opening each trace to find the one step you wanted.',
+        'Recent real calls of one tool from Tool nodes, across every run (calls an agent made are not included — read those from the agent step’s `meta`): the arguments it was actually invoked with, what it returned, and whether it failed. The answer to "is this tool being called correctly?" — which otherwise meant paging list_runs and opening each trace to find the one step you wanted.',
         '',
         'Most useful next to a tool’s declared `inputSchema` (get_tool_catalog with `toolIds`): a required argument that is always absent, a literal that is always the wrong shape, or an id being passed where a name was expected shows up here as a pattern rather than as one run’s bad luck. It is also how you check whether a Tool node’s bindings survived a schema change.',
         '',

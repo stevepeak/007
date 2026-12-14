@@ -184,6 +184,13 @@ export const wfRunStep = sqliteTable(
     /** Non-NULL exactly when the step made a model call, even one reporting 0. */
     inputTokens: integer('input_tokens'),
     outputTokens: integer('output_tokens'),
+    /**
+     * Tool calls that failed inside this agent step. The step still completes —
+     * the model got each error back — so this is the only column that says the
+     * agent worked around a failure. NULL for a non-agent step, and for an
+     * agent step recorded before this column that had no tool errors.
+     */
+    toolErrorCount: integer('tool_error_count'),
     startedAt: integer('started_at', { mode: 'timestamp' }),
     finishedAt: integer('finished_at', { mode: 'timestamp' }),
     error: text('error'),
@@ -199,6 +206,11 @@ export const wfRunStep = sqliteTable(
     // because both lookups order by it.
     index('wf_run_step_agent_id_idx').on(t.agentId, t.startedAt),
     index('wf_run_step_tool_id_idx').on(t.toolId, t.startedAt),
+    // The Workflows list's tool-error rollup reads only the few steps that had
+    // one, so the index holds only those.
+    index('wf_run_step_tool_errors_idx')
+      .on(t.runId)
+      .where(sql`${t.toolErrorCount} > 0`),
   ],
 )
 

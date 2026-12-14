@@ -134,7 +134,9 @@ describe('the backfill and the recorder promote identically', () => {
          FROM wf_run_step`,
       )
       .get()
-    expect(row).toEqual(stepColumnsFromMeta({ meta }))
+    // `toolErrorCount` came later, with its own backfill (`tool-error-count.test`).
+    const { toolErrorCount: _, ...promoted } = stepColumnsFromMeta({ meta })
+    expect(row).toEqual(promoted)
   })
 })
 

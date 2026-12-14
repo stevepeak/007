@@ -1,5 +1,6 @@
 import { agentUsage, stepCost, type ModelPriceMap } from '../engine/cost'
 import type { RecordStepArgs, RunRecorder } from '../engine/run-recorder'
+import { agentToolErrors } from '../engine/tool-errors'
 
 import type { WfDb } from './client'
 import { wfRunStep } from './schema'
@@ -28,6 +29,7 @@ export function stepColumnsFromMeta(args: { meta: unknown }) {
     toolId?: unknown
   }
   const usage = agentUsage(meta)
+  const isAgentStep = Array.isArray((meta as { steps?: unknown } | null)?.steps)
   return {
     agentId: typeof ids.agentId === 'string' ? ids.agentId : null,
     toolId: typeof ids.toolId === 'string' ? ids.toolId : null,
@@ -35,6 +37,7 @@ export function stepColumnsFromMeta(args: { meta: unknown }) {
     modelId: usage?.model ? usage.model : null,
     inputTokens: usage?.inputTokens ?? null,
     outputTokens: usage?.outputTokens ?? null,
+    toolErrorCount: isAgentStep ? agentToolErrors({ meta }).length : null,
   }
 }
 

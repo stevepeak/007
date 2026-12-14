@@ -29,6 +29,7 @@ import {
   structuredSchema,
   withResponseFormat,
 } from './agent-generation-structured'
+import { withToolFailureLimit } from './agent-generation-tool-failures'
 import {
   createToolSearch,
   TOOL_SEARCH_NAME,
@@ -109,11 +110,21 @@ async function runToolLoop(
     streamToolCalls,
     systemPrompt,
     messages,
-    tools,
     toolStatusLabels,
     sink,
     budget,
   } = args
+  // Counts failures per tool across the whole execution — a re-issue below
+  // only happens before any tool ran, so it shares the counts.
+  const failureLimit =
+    args.maxToolFailures != null
+      ? withToolFailureLimit({
+          tools: args.tools,
+          maxFailures: args.maxToolFailures,
+          sink,
+        })
+      : null
+  const tools = failureLimit?.tools ?? args.tools
   const schema = structuredSchema(output)
   const model = withWireToolNames(givenModel)
   const answeringModel = withResponseFormat(model, schema)
@@ -208,6 +219,7 @@ async function runToolLoop(
     ...(contextLength != null ? { contextLength } : {}),
     ...(state.stoppedOnTokenBudget ? { stoppedOnTokenBudget: true } : {}),
     ...(state.stoppedOnContextLimit ? { stoppedOnContextLimit: true } : {}),
+    ...disabledToolsMeta(failureLimit?.disabled() ?? []),
   })
   // Every throw below leaves carrying the trace built so far, so a failed step
   // records the turns that led to the failure, as a successful one does.
@@ -259,6 +271,12 @@ async function runToolLoop(
   } catch (err) {
     throw attachPartialMeta(err, metaSoFar())
   }
+}
+
+function disabledToolsMeta(disabled: string[]): {
+  disabledTools?: string[]
+} {
+  return disabled.length > 0 ? { disabledTools: disabled } : {}
 }
 
 /**

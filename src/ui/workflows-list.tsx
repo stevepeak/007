@@ -1,4 +1,4 @@
-import { Clock, GitBranch, History, Play, Plus } from 'lucide-react'
+import { Clock, GitBranch, History, Play, Plus, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import type { WfWorkflowAgentRef } from '../server/protocol'
@@ -125,6 +125,15 @@ export function WorkflowsList({ className }: WorkflowsListProps) {
                   {w.runCount === 1 ? 'run' : 'runs'}
                 </WfLink>
               </Tooltip>
+              {w.toolErrorCount > 0 ? (
+                <Tooltip content="Tool calls that failed inside agents across all runs. Each run's Errors tab lists them.">
+                  <span className="flex items-center gap-1 text-red-600">
+                    <TriangleAlert className="size-3.5" />
+                    {formatCount(w.toolErrorCount)} tool{' '}
+                    {w.toolErrorCount === 1 ? 'error' : 'errors'}
+                  </span>
+                </Tooltip>
+              ) : null}
             </div>
 
             <div className="mt-auto border-t border-neutral-100 pt-3">

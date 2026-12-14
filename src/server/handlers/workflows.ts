@@ -161,6 +161,7 @@ export function buildWorkflowHandlers<TDeps>(
         updatedAt: w.updatedAt,
         lastRunAt: w.lastRunAt,
         runCount: w.runCount,
+        toolErrorCount: w.toolErrorCount,
         agents: w.agents,
         triggerKind: w.triggerKind,
       }))

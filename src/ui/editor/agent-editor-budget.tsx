@@ -1,7 +1,9 @@
 import { Wallet } from 'lucide-react'
 
 import {
+  DEFAULT_MAX_TOOL_FAILURES,
   DEFAULT_RUNTIME_SETTINGS,
+  MAX_TOOL_FAILURES_CEILING,
   type AgentConfig,
 } from '../../engine'
 import { modelBudgetFor } from '../../engine/model-budget'
@@ -176,6 +178,38 @@ export function AgentBudgetSection({
           modelLabel={modelLabel}
           disabled={!!budgetIrrelevantReason}
         />
+      </div>
+
+      <div className="space-y-2 border-t border-neutral-200 pt-4">
+        <Label>Max failures per tool</Label>
+        <Input
+          type="number"
+          min={1}
+          max={MAX_TOOL_FAILURES_CEILING}
+          className="max-w-[8rem]"
+          disabled={!!budgetIrrelevantReason}
+          value={config.maxToolFailures}
+          onChange={(e) => {
+            return patch({
+              maxToolFailures: Math.min(
+                MAX_TOOL_FAILURES_CEILING,
+                Math.max(
+                  1,
+                  Number.parseInt(e.target.value, 10) ||
+                    DEFAULT_MAX_TOOL_FAILURES,
+                ),
+              ),
+            })
+          }}
+        />
+        <p className="text-xs text-neutral-400">
+          When a tool call fails, the agent sees the error and can retry or try
+          another route. This sets how many times one tool may fail in a single
+          run before it is switched off: further calls to it don&rsquo;t run,
+          and the agent is told to answer with its other tools and to say what
+          it couldn&rsquo;t check. Other tools keep working. Defaults to{' '}
+          {DEFAULT_MAX_TOOL_FAILURES}, at most {MAX_TOOL_FAILURES_CEILING}.
+        </p>
       </div>
     </EditorSection>
   )

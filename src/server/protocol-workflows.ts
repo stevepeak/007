@@ -33,6 +33,8 @@ export type WfWorkflowListItem = WfWorkflowSummary & {
   lastRunAt: number | null
   /** Total non-eval runs. */
   runCount: number
+  /** Failed tool calls inside agent steps, across every non-eval run. */
+  toolErrorCount: number
   /** Distinct agents referenced by the latest published version's graph. */
   agents: WfWorkflowAgentRef[]
   /**

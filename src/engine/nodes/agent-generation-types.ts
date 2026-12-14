@@ -158,6 +158,11 @@ export type AgentNodeMeta = {
    */
   stoppedOnContextLimit?: boolean
   /**
+   * Tools switched off mid-run because each failed `maxToolFailures` times.
+   * Absent when none were.
+   */
+  disabledTools?: string[]
+  /**
    * The inline-reference check, when the agent opted into reference kinds: how
    * many distinct references survived, and every one that was unwrapped or
    * trimmed (see `checkReferences`). Absent for agents with no kinds.
@@ -197,6 +202,11 @@ export type RunAgentGenerationArgs = {
    * null → no ceiling. See `toolTokenBudget` on `AgentConfig`.
    */
   toolTokenBudget?: number | null
+  /**
+   * Failures one tool may have before it is switched off for the rest of this
+   * execution. Omitted → no limit. See `maxToolFailures` on `AgentConfig`.
+   */
+  maxToolFailures?: number
   /**
    * The model's context window, frozen into the run manifest. Used only by the
    * overflow guard below. Omitted → the guard stands down (no window reported).

@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleDot,
+  CircleX,
   Cog,
   FileText,
   Gauge,
@@ -67,6 +68,7 @@ type Tone =
   | 'iteration'
   | 'turn'
   | 'warn'
+  | 'error'
 
 const toneRing: Record<Tone, string> = {
   input: 'border-neutral-300 bg-white text-neutral-500',
@@ -80,6 +82,7 @@ const toneRing: Record<Tone, string> = {
   iteration: 'border-neutral-300 bg-neutral-50 text-neutral-600',
   turn: 'border-neutral-200 bg-white text-neutral-400',
   warn: 'border-amber-300 bg-amber-50 text-amber-600',
+  error: 'border-red-300 bg-red-50 text-red-600',
 }
 
 // A node in the timeline. `body` is the expandable detail — a DataView, markdown,
@@ -182,6 +185,20 @@ function outputStep(value: unknown): LogStep {
   }
 }
 
+// A failed tool call's error — the same text the model received as the result.
+function errorStep(message: string): LogStep {
+  return {
+    tone: 'error',
+    icon: <CircleX className="size-3.5" />,
+    title: 'Error',
+    body: (
+      <pre className="text-[11px] whitespace-pre-wrap text-red-700">
+        {message}
+      </pre>
+    ),
+  }
+}
+
 // The agent's effective system prompt — `${…}` variables already substituted
 // from the run's promptVariables. Most agents are system-only (their user turn
 // is empty), so this is where the real input lives; surfacing it explains what
@@ -251,6 +268,15 @@ function toolStep(
   tc: AgentNodeMeta['steps'][number]['toolCalls'][number],
 ): LogStep {
   const duration = toolCallDurationLabel(tc)
+  if (tc.error != null) {
+    return {
+      tone: 'error',
+      icon: <Wrench className="size-3.5" />,
+      title: tc.toolName,
+      subtitle: duration ? `tool call failed · ${duration}` : 'tool call failed',
+      body: <Timeline steps={[inputStep(tc.input), errorStep(tc.error)]} />,
+    }
+  }
   return {
     tone: 'tool',
     icon: <Wrench className="size-3.5" />,

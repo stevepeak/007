@@ -292,7 +292,7 @@ export function readTools(): WfMcpTool[] {
       name: 'list_workflows',
       title: 'List workflows',
       description:
-        'List every workflow — the graphs wiring a trigger through agents and tools to an output — with its latest version, run count, last run time and the agents it references.',
+        'List every workflow — the graphs wiring a trigger through agents and tools to an output — with its latest version, run count, last run time, `toolErrorCount` (tool calls that failed inside agent steps across all runs — those steps still complete, so this is the failure count a green run hides) and the agents it references.',
       inputSchema: {},
       readOnly: true,
       run: async (client) => await client.listWorkflows(),

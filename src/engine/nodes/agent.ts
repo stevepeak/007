@@ -239,6 +239,7 @@ export async function runAgentConfig<TDeps>(args: {
     toolTokenBudget: config.toolTokenBudget,
     contextLength: args.contextLength,
     answerReservePercent: config.answerReservePercent,
+    maxToolFailures: config.maxToolFailures,
     streamReasoning: args.stream.reasoning,
     streamToolCalls: args.stream.toolCalls,
     systemPrompt: withReferencePrompt(authorPrompt, kinds),

@@ -56,11 +56,12 @@ No error and no log lines usually means it died before the walk began. On the du
 - **Sub-agents.** A delegating agent's spawned sub-agents are recorded as child steps under the agent's node (`parentNodeId` = that node, `itemIndex` = spawn order), node id `sub:<nodeId>:<n>`, with the sub-agent's own tool calls in their `meta`. See [[agents/sub-agents]].
 - **`continueOnError` nodes** fail quietly by design: the step is `failed`, the run continues, and refs to it resolve to `null`.
 - **Decisions made on trimmed input.** When a decision agent's state plus filled-in questions exceed its model's input limit, the longest values are cut from the middle and the node still succeeds. It is never silent: the node writes a `warn` log line starting `✂`, its step `meta.inputTrim` lists each cut value (`field`, `fromChars`, `toChars`, `reads`), and the host's Sentry gets a warning event grouped per node. A verdict that looks wrong on a long client message starts here. See [[agents/decision]].
+- **Tool calls that failed inside an agent.** The model gets the error back as the call's result and carries on, so the step stays `completed`. The failure is in the step's `meta` (`output: null`, reason in `error`), the log feed (`<tool> failed after …: <error>`), the step's `tool_error_count`, and each workflow's `toolErrorCount` on `list_workflows`. A tool that fails `maxToolFailures` times is switched off for the rest of that execution and named in `meta.disabledTools`. See [[agents]].
 - **Thin or cut-off answers** are often budget stops, not prompt problems: `list_agent_calls({ agentId })` reports `stoppedOnTokenBudget` / `stoppedOnContextLimit` per real execution.
 
 ## Cross-run views
 
-- `list_tool_invocations` — recent real calls of one tool across all runs, with arguments, results and failures. The way to spot a systematically wrong argument; compare against `get_tool_catalog({ toolIds })`.
+- `list_tool_invocations` — recent real calls of one tool **from Tool nodes** across all runs, with arguments, results and failures. Calls an agent made are not included; read those from the agent step's `meta`. The way to spot a systematically wrong argument; compare against `get_tool_catalog({ toolIds })`.
 - `list_agent_calls` — one agent's recent real executions: turns, tokens, cost, tools called, early stops. Eval runs are excluded; an iteration fan-out folds into one row.
 - `list_trigger_events` — what each trigger kind hands a workflow (`fields`) and the shape it must return (`outputContract`).
 - `get_dashboard` — aggregate health; `list_changes` — who changed what, and when (to correlate a regression with a publish).

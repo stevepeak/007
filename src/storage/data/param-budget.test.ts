@@ -149,6 +149,11 @@ describe('D1 parameter budget', () => {
         status: 'completed' as const,
         isEval: false,
       })), (rows) => db.insert(wfRun).values(rows))
+    // Tool errors on every other workflow's run, over two steps.
+    await seed(workflowIds.filter((_, i) => i % 2 === 0).flatMap((workflowId) => [
+        { runId: `run-${workflowId}`, nodeId: 'a', nodeKind: 'agent', sequence: 1, status: 'completed' as const, toolErrorCount: 2 },
+        { runId: `run-${workflowId}`, nodeId: 'b', nodeKind: 'agent', sequence: 2, status: 'completed' as const, toolErrorCount: 1 },
+      ]), (rows) => db.insert(wfRunStep).values(rows))
 
     const rows = await listWorkflowsWithStats(db)
 
@@ -156,6 +161,8 @@ describe('D1 parameter budget', () => {
     for (const row of rows) {
       expect(row.latestVersionNumber).toBe(1)
       expect(row.runCount).toBe(1)
+      const i = Number(row.id.slice('wf-'.length))
+      expect(row.toolErrorCount).toBe(i % 2 === 0 ? 3 : 0)
     }
   })
 

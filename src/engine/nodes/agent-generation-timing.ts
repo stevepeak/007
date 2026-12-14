@@ -1,3 +1,4 @@
+import { errorMessage } from '../error-message'
 import { interpolateUserText } from '../prompt-variables'
 import type { StreamSink } from '../stream-sink'
 import { formatElapsedMs } from '../text'
@@ -92,7 +93,7 @@ export function createTurnClock(args: TurnClockArgs) {
     },
     onToolExecutionEnd: (event: {
       toolCall: ToolCallRef
-      toolOutput: { type: string }
+      toolOutput: { type: string; error?: unknown }
     }) => {
       const finishedAt = now()
       const { toolCallId, toolName } = event.toolCall
@@ -108,7 +109,9 @@ export function createTurnClock(args: TurnClockArgs) {
       void sink?.log?.({
         ts: finishedAt,
         level: 'tool',
-        message: `${toolName} ${failed ? 'failed after' : 'finished in'} ${formatElapsedMs(durationMs)}`,
+        message: failed
+          ? `${toolName} failed after ${formatElapsedMs(durationMs)}: ${errorMessage(event.toolOutput.error)}`
+          : `${toolName} finished in ${formatElapsedMs(durationMs)}`,
         meta: {
           tool: toolName,
           toolCallId,

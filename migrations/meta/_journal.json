@@ -337,6 +337,13 @@
       "when": 1796419080297,
       "tag": "0047_breezy_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797273983789,
+      "tag": "0048_burly_sir_ram",
+      "breakpoints": true
     }
   ]
 }

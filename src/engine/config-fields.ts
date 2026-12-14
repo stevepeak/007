@@ -27,6 +27,7 @@ export const CONFIG_FIELDS: { key: keyof AgentConfig; label: string }[] = [
   { key: 'maxTurns', label: 'max turns' },
   { key: 'toolTokenBudget', label: 'token budget' },
   { key: 'answerReservePercent', label: 'answer reserve' },
+  { key: 'maxToolFailures', label: 'max tool failures' },
   { key: 'requireToolFirstTurn', label: 'tool-first' },
   { key: 'inputKind', label: 'input kind' },
   { key: 'inputSchema', label: 'input schema' },

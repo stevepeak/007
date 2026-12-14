@@ -2,7 +2,13 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 
 import { triggerKindOf, type WorkflowGraph } from '../../engine/graph'
 import type { WfDb } from '../client'
-import { wfAgent, wfRun, wfWorkflowDraft, wfWorkflowVersion } from '../schema'
+import {
+  wfAgent,
+  wfRun,
+  wfRunStep,
+  wfWorkflowDraft,
+  wfWorkflowVersion,
+} from '../schema'
 
 import { agentIdsInGraph } from './authoring-graph'
 import { latestVersionGraphs, listWorkflows } from './authoring-workflows'
@@ -31,6 +37,11 @@ export type WorkflowStats = {
   lastRunAt: number | null
   /** Non-eval run count. */
   runCount: number
+  /**
+   * Failed tool calls inside agent steps, summed over every non-eval run. Those
+   * steps still complete, so this is the count a healthy-looking run hides.
+   */
+  toolErrorCount: number
   /** Distinct agents referenced by the latest published version's graph. */
   agents: WorkflowAgentRef[]
   /**
@@ -71,7 +82,7 @@ export async function listWorkflowsWithStats(
   // `listWorkflows` is unpaged, so `ids` is "every workflow" — each lookup
   // chunks it. The run aggregate groups BY the chunked column, so a group can
   // never straddle two chunks and the per-chunk rows concatenate as-is.
-  const [latestByWf, draftRows, runRows] = await Promise.all([
+  const [latestByWf, draftRows, runRows, toolErrorRows] = await Promise.all([
     latestVersionGraphs(db, ids),
     selectChunked(ids, (chunkIds) => {
       return db
@@ -96,6 +107,28 @@ export async function listWorkflowsWithStats(
         )
         .where(
           and(
+            eq(wfRun.isEval, false),
+            inArray(wfWorkflowVersion.workflowId, chunkIds),
+          ),
+        )
+        .groupBy(wfWorkflowVersion.workflowId)
+    }),
+    // Reads only steps in the partial `wf_run_step_tool_errors_idx`.
+    selectChunked(ids, (chunkIds) => {
+      return db
+        .select({
+          workflowId: wfWorkflowVersion.workflowId,
+          toolErrorCount: sql<number>`sum(${wfRunStep.toolErrorCount})`,
+        })
+        .from(wfRunStep)
+        .innerJoin(wfRun, eq(wfRunStep.runId, wfRun.id))
+        .innerJoin(
+          wfWorkflowVersion,
+          eq(wfRun.workflowVersionId, wfWorkflowVersion.id),
+        )
+        .where(
+          and(
+            sql`${wfRunStep.toolErrorCount} > 0`,
             eq(wfRun.isEval, false),
             inArray(wfWorkflowVersion.workflowId, chunkIds),
           ),
@@ -140,6 +173,9 @@ export async function listWorkflowsWithStats(
     draftRows.map((r) => [r.workflowId, secondsToMs(r.updatedAt)]),
   )
   const runByWf = new Map(runRows.map((r) => [r.workflowId, r]))
+  const toolErrorsByWf = new Map(
+    toolErrorRows.map((r) => [r.workflowId, r.toolErrorCount]),
+  )
 
   return workflows.map((w) => {
     const version = latestByWf.get(w.id)
@@ -161,6 +197,7 @@ export async function listWorkflowsWithStats(
       updatedAt: updatedAt || null,
       lastRunAt: secondsToMs(run?.lastRunAt),
       runCount: (run?.runCount ?? 0),
+      toolErrorCount: toolErrorsByWf.get(w.id) ?? 0,
       agents,
       triggerKind: triggerKindByWf.get(w.id) ?? null,
     }

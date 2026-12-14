@@ -1,7 +1,11 @@
 import { Cpu, Plus, Scale } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { starterDecisionAgentConfig, type WfAgentKind } from '../engine'
+import {
+  DEFAULT_MAX_TOOL_FAILURES,
+  starterDecisionAgentConfig,
+  type WfAgentKind,
+} from '../engine'
 
 import { AgentAvatar, DEFAULT_AGENT_COLOR } from './agent-appearance'
 import { AssetCard } from './asset-card'
@@ -135,6 +139,7 @@ export function AgentsList({ className }: AgentsListProps) {
           referenceKinds: [],
           toolTokenBudget: null,
           answerReservePercent: 10,
+          maxToolFailures: DEFAULT_MAX_TOOL_FAILURES,
           output: { kind: 'text' },
           inputKind: 'task',
           inputSchema: null,

@@ -4,7 +4,7 @@ import {
   ChevronRight,
   SquareArrowOutUpRight,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { WorkflowGraph, WorkflowNode } from '../../engine'
 import type {
@@ -20,15 +20,20 @@ import { useResizableDock } from '../use-resizable-dock'
 
 import { RunActivityLog } from './run-activity-log'
 import { stepAgentVersion } from './run-agent-versions'
+import { collectRunErrors } from './run-errors'
+import { RunErrorsList } from './run-errors-list'
 import { RunLog } from './run-log'
 import { runStatusClass } from './run-status'
 
 // The run viewer's bottom dock (DevTools-style, like the editor's Data/Issues
-// dock). Two tabs:
+// dock). Three tabs:
 //   • Activity — the whole run's chronological progress feed (what step it's on,
 //     the AI's internal thinking, tool calls), streaming while the run is live.
-//   • Logs — the ONE selected node's machine trace as an AI-style timeline
+//   • Inspect — the ONE selected node's machine trace as an AI-style timeline
 //     (Input → thinking → tool call → … → Output).
+//   • Errors — every failed step and every failed tool call in the run. A tool
+//     failure inside an agent leaves its step `completed`, so this is the one
+//     place those surface without opening each trace.
 // The graph itself is the node list, so there's no list here. Collapsible via a
 // tab, the chevron, or a click on the top border.
 
@@ -70,8 +75,10 @@ export type RunNodeDockProps = {
   onSelectItem?: (index: number) => void
   /** Which tab the dock opens on. Defaults to the run-wide Activity feed; a
    *  deep link that already names a node opens on that node's trace instead. */
-  initialTab?: 'activity' | 'logs'
+  initialTab?: DockTab
 }
+
+type DockTab = 'activity' | 'logs' | 'errors'
 
 export function RunNodeDock({
   node,
@@ -93,7 +100,8 @@ export function RunNodeDock({
   const { Badge } = useWfComponents()
   const hasItemPicker = itemCount > 0 && itemIndex != null
   const { open, setOpen, height, dragging, startDrag } = useResizableDock()
-  const [tab, setTab] = useState<'activity' | 'logs'>(initialTab)
+  const [tab, setTab] = useState<DockTab>(initialTab)
+  const errors = useMemo(() => collectRunErrors({ steps }), [steps])
 
   return (
     <div className="flex shrink-0 flex-col border-t border-neutral-200 bg-white">
@@ -140,6 +148,26 @@ export function RunNodeDock({
           )}
         >
           Inspect
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab('errors')
+            setOpen(true)
+          }}
+          className={cn(
+            'border-b-2 px-2 py-1.5 text-xs font-medium transition-colors',
+            open && tab === 'errors'
+              ? 'border-neutral-800 text-neutral-800'
+              : 'border-transparent text-neutral-500 hover:text-neutral-700',
+          )}
+        >
+          Errors
+          {errors.length > 0 ? (
+            <span className="ml-1.5 rounded-full bg-red-50 px-1.5 text-[10px] text-red-600 tabular-nums">
+              {errors.length}
+            </span>
+          ) : null}
         </button>
         <div className="flex-1" />
         {tab === 'logs' && node ? (
@@ -218,6 +246,16 @@ export function RunNodeDock({
               // Inspect view focused on it.
               onInspectNode={(nodeId) => {
                 onSelectNode?.(nodeId)
+                setTab('logs')
+              }}
+            />
+          ) : tab === 'errors' ? (
+            <RunErrorsList
+              rows={errors}
+              graph={graph}
+              onInspect={(row) => {
+                onSelectNode?.(row.nodeId)
+                if (row.itemIndex != null) onSelectItem?.(row.itemIndex)
                 setTab('logs')
               }}
             />

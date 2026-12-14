@@ -92,6 +92,11 @@ export type SubAgentsConfig = z.infer<typeof subAgentsConfigSchema>
  */
 export const DEFAULT_MAX_TURNS = 5
 
+/** Failures one tool may have in an agent execution before it is switched off
+ * (`maxToolFailures`). Exported for the editor's field bounds. */
+export const DEFAULT_MAX_TOOL_FAILURES = 2
+export const MAX_TOOL_FAILURES_CEILING = 5
+
 /**
  * Provider-side web search for an agent's completions.
  *
@@ -201,6 +206,22 @@ const agentConfigObjectSchema = z.object({
   // author sets is only the part they can actually reason about: how much room
   // their answers need. See `runToolLoop`.
   answerReservePercent: z.number().int().min(2).max(50).default(10),
+  // How many times ONE tool may fail (throw) in a single execution of this agent
+  // before it is switched off for the rest of that execution.
+  //
+  // Every failure is already passed back to the model as the tool's result, so
+  // it can correct its arguments or try another route. What this bounds is the
+  // retry loop: a tool that is down (a timed-out connector, a provider outage)
+  // otherwise gets called again every turn, each call burning the turn's wall
+  // clock. Once a tool reaches the limit, further calls to it don't execute —
+  // they return an error telling the model the tool is unavailable and to say
+  // in its answer what it could not check. Other tools are unaffected.
+  maxToolFailures: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TOOL_FAILURES_CEILING)
+    .default(DEFAULT_MAX_TOOL_FAILURES),
   // Force the FIRST round-trip to call a tool (`toolChoice: 'required'`) instead
   // of letting the model choose. The failure mode this exists for is an agent
   // answering a retrieval question from parametric knowledge — confidently, and

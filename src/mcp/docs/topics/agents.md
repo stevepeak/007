@@ -41,6 +41,7 @@ There is **no implicit channel**. An incoming edge is sequencing only; it never 
 | `maxTurns` | 5 (1–100) | Rounds of tool calling before the model must answer. One turn never offers tools. A forced answering turn after tool turns sends no tools and appends a user note saying tools are gone. |
 | `toolTokenBudget` | `null` | Tokens (summed across turns) the agent may spend researching; reaching it denies tools on the next turn, forcing the answer. A turn that denies tools declares none to the model at all, so it cannot call one. Bounds research, not the final answer. `null` = no ceiling. |
 | `answerReservePercent` | 10 (2–50) | Share of the model's context window kept free for the answer. The loop stops calling tools when one more turn (measured from real per-turn growth) would eat into it. |
+| `maxToolFailures` | 2 (1–5) | How many times ONE tool may fail (throw) in a single execution before it is switched off for the rest of that execution. Every failure is passed back to the model as the call's result, so it can fix its arguments or try another route; at the limit, further calls to that tool don't run and instead return an error telling the model the tool is unavailable and to say in its answer what it could not check. Other tools are unaffected. The disabled tools are recorded on the step as `meta.disabledTools`. |
 | `requireToolFirstTurn` | false | Turn 1 must call a tool. Inert with no tools or `maxTurns: 1`. |
 | `reasoning` | false | Whether the model thinks before answering (costly; worth it for judgement and multi-step analysis, not extraction). Distinct from the node's display-only `informUser.reasoning`. Ignored by models that cannot reason. |
 | `webSearch` | `"off"` | Provider-side web search: `off`, `auto` (provider decides), `on` (every reply). The query leaves unscreened — use a search tool instead when that matters. |
@@ -67,7 +68,7 @@ The chosen model must support what the config needs: tool calling when `toolIds`
 
 ## Editing over MCP
 
-- `get_agent` first, then `update_agent_draft` with the **whole** config — it replaces the draft outright. Fields easy to lose by omission: `subAgents`, `toolTokenBudget`, `answerReservePercent`, `requireToolFirstTurn`, `webCitations`, `referenceKinds`. The reply's `removed` names anything that disappeared.
+- `get_agent` first, then `update_agent_draft` with the **whole** config — it replaces the draft outright. Fields easy to lose by omission: `subAgents`, `toolTokenBudget`, `answerReservePercent`, `maxToolFailures`, `requireToolFirstTurn`, `webCitations`, `referenceKinds`. The reply's `removed` names anything that disappeared.
 - `run_agent_preview` runs the draft once with **simulated** tools (the model invents tool results): checks prompt, format and tool choice, not correctness.
 - `run_eval({ draftAgentId })` grades the draft against its eval sets. See [[evals]].
 - `list_agent_calls` shows real executions (turns, tokens, cost, tool usage, early stops) — read it before tuning `maxTurns` or budgets.

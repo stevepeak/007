@@ -39,6 +39,7 @@ A value outside its allowed range, or a combination that breaks a rule, is rejec
 | `maxTurns` | 1–100 | 5 | Rounds of tool calling before a final answer is forced. One turn never offers tools. The editor warns above 20. |
 | `toolTokenBudget` | ≥ 1000, or null | null (no cap) | Tokens spent *researching* before the answer is forced. The answer itself is not capped. |
 | `answerReservePercent` | 2–50 | 10 | Share of the model's context window kept free for the answer. Tool calling stops before it would be eaten. |
+| `maxToolFailures` | 1–5 | 2 | Failures one tool may have in one agent execution before it is switched off for the rest of it. Other tools keep working. |
 | structured-output re-issue | — | 2 attempts | A malformed structured answer is re-requested once inside the node. |
 | provider retries per model call | — | 1 ⚙ | On top of the first attempt. |
 | one model round trip | — | 8 min ⚙ | Catches a stalled connection. |

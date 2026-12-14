@@ -67,6 +67,7 @@ describe('agent workflow references', () => {
         maxTurns: 1,
         toolTokenBudget: null,
         answerReservePercent: 10,
+        maxToolFailures: 2,
         requireToolFirstTurn: false,
         reasoning: false,
         webSearch: 'off',
