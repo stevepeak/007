@@ -30,9 +30,10 @@ import type { RunCtx } from './graph-workflow-dispatch-run-ctx'
  * tens of ms apart), and far below the run viewer's 1.5s poll, so the feed
  * still looks live. `run:` nodes flush before their step settles; for an
  * iteration or workflow call a late batch upserts the same slots `record:`
- * writes, so it can't duplicate anything.
+ * writes, so it can't duplicate anything. The inline engine's sink uses the same
+ * window and flushes before it settles the run.
  */
-const LIVE_LOG_WINDOW_MS = 250
+export const LIVE_LOG_WINDOW_MS = 250
 
 /**
  * A node's live feed writer: persist each entry, buffer it, forward it up.

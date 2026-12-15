@@ -57,6 +57,7 @@ import {
 import { notifyEvalSweep } from './eval-sweep-start'
 import type { GraphWorkflowEnv, GraphWorkflowParams } from './graph-workflow'
 import { logRowOf } from './graph-workflow-dispatch-logs'
+import { LIVE_LOG_WINDOW_MS } from './graph-workflow-dispatch-node-sink'
 import {
   createTelemeteredRecorder,
   resolveTelemetrySink,
@@ -136,6 +137,15 @@ export interface InlineRunRoom {
  * nothing replays, so a plain per-node counter is enough, and a node's feed is
  * append-only and never rewritten.
  *
+ * Lines are held for the durable sink's {@link LIVE_LOG_WINDOW_MS} so a burst
+ * shares one write. A microtask window was not enough: an agent's parallel tool
+ * calls each log as they resolve, tens of ms apart, and every one of those was
+ * its own single-row upsert — an N+1 on every eval run, which runs inline
+ * (Sentry WEB-38..3B). Nothing reads this feed faster than the run viewer's
+ * poll, and the run is never settled with lines still held: `flush` runs
+ * before the answer is published, before completion, and before a failure is
+ * recorded. The feed is append-only, so a late batch can't duplicate anything.
+ *
  * Both writes are best-effort by contract: a dropped progress line must never
  * fail the node that was merely describing itself.
  */
@@ -144,10 +154,11 @@ function createInlineSink(
   room: InlineRunRoom,
   runId: string,
   logger: WfLogger,
-): StreamSink {
+): StreamSink & { flush: () => Promise<void> } {
   const ordinals = new Map<string, number>()
-  const writer = createLiveLogWriter(db)
+  const writer = createLiveLogWriter(db, { windowMs: LIVE_LOG_WINDOW_MS })
   return {
+    flush: writer.flush,
     log: async (entry) => {
       const stamped: RunLogEntry = { ...entry, ts: entry.ts ?? Date.now() }
       // Entries with no node id (run-level lines) are dropped — a live row's
@@ -661,6 +672,8 @@ export async function runInlineGraph<TDeps, E extends GraphWorkflowEnv>(
       // records every step it takes.
       onOutput: async ({ output, outputNodeId, pendingWork, pendingNodes }) => {
         deliveredOutputNodeId = outputNodeId
+        // The feed must be whole before the run reads as done.
+        await sink.flush()
         await markRunDone(db, {
           runId: p.workflowRunId,
           output,
@@ -689,6 +702,8 @@ export async function runInlineGraph<TDeps, E extends GraphWorkflowEnv>(
     // background-arm case — and it carries a drain failure through, which
     // records a broken background arm WITHOUT retracting an answer the host
     // has already been handed.
+    // The background arms may have logged since the answer's flush.
+    await sink.flush()
     await completeRun(db, {
       runId: p.workflowRunId,
       error: result.drainError,
@@ -706,6 +721,8 @@ export async function runInlineGraph<TDeps, E extends GraphWorkflowEnv>(
     // error is the one string the chat surface and the run header both read.
     const message = errorFeedLine(err)
     emit('failed', { error: message })
+    // The lines that led up to the failure land before the run reads failed.
+    await sink.flush()
     await recordInlineRunFailure(config, { env, params: p }, message, err)
   } finally {
     // The per-node sends, then anything captured outside a node — a run-level
