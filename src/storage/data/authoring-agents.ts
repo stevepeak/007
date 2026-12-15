@@ -494,6 +494,12 @@ export async function archiveAgent(db: WfDb, input: { agentId: string }) {
       `Cannot archive: this agent is still used by ${referencing.length} workflow(s). Disconnect it first.`,
     )
   }
+  const compacting = await listAgentsUsingCompactor(db, input)
+  if (compacting.length > 0) {
+    throw new Error(
+      `Cannot archive: ${compacting.map((a) => a.name).join(', ')} use${compacting.length === 1 ? 's' : ''} this agent as a compactor. Change their compaction setting first.`,
+    )
+  }
   await db
     .update(wfAgent)
     .set({ archived: true, updatedAt: new Date() })
@@ -503,4 +509,55 @@ export async function archiveAgent(db: WfDb, input: { agentId: string }) {
 /** Reset the draft back to the latest published version's config. */
 export async function discardAgentDraft(db: WfDb, input: { agentId: string }) {
   await agentVersions.discardDraft(db, input.agentId)
+}
+
+/**
+ * Live agents whose draft or latest published version compacts with this agent.
+ * Older versions don't count, the same rule workflow references follow: a run
+ * resolves the latest version unless a node pins an old one, and a pinned old
+ * version still runs from its frozen manifest entry.
+ */
+export async function listAgentsUsingCompactor(
+  db: WfDb,
+  input: { agentId: string },
+): Promise<{ id: string; name: string }[]> {
+  const usesIt = (config: typeof wfAgentDraft.config | typeof wfAgentVersion.config) => { return sql`json_extract(${config}, '$.compaction.mode') = 'auto' and json_extract(${config}, '$.compaction.agent.id') = ${input.agentId}` }
+  const [drafts, versions] = await Promise.all([
+    db
+      .select({ agentId: wfAgentDraft.agentId })
+      .from(wfAgentDraft)
+      .where(usesIt(wfAgentDraft.config)),
+    db
+      .select({
+        agentId: wfAgentVersion.agentId,
+        versionNumber: wfAgentVersion.versionNumber,
+      })
+      .from(wfAgentVersion)
+      .where(usesIt(wfAgentVersion.config)),
+  ])
+  const ids = new Set(drafts.map((d) => d.agentId))
+  if (versions.length > 0) {
+    const latest = await selectChunked(
+      [...new Set(versions.map((v) => v.agentId))],
+      (chunk) => { return db
+          .select({
+            agentId: wfAgentVersion.agentId,
+            versionNumber: sql<number>`max(${wfAgentVersion.versionNumber})`,
+          })
+          .from(wfAgentVersion)
+          .where(inArray(wfAgentVersion.agentId, chunk))
+          .groupBy(wfAgentVersion.agentId) },
+    )
+    const latestOf = new Map(latest.map((l) => [l.agentId, l.versionNumber]))
+    for (const v of versions) {
+      if (latestOf.get(v.agentId) === v.versionNumber) ids.add(v.agentId)
+    }
+  }
+  ids.delete(input.agentId)
+  if (ids.size === 0) return []
+  return await selectChunked([...ids], (chunk) => { return db
+      .select({ id: wfAgent.id, name: wfAgent.name })
+      .from(wfAgent)
+      .where(and(inArray(wfAgent.id, chunk), eq(wfAgent.archived, false))) },
+  )
 }

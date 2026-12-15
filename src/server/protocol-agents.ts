@@ -106,6 +106,13 @@ export type WfAgentSummary = {
    * generation agent, and for a decision agent whose config is unreadable.
    */
   decision: WfDecisionAgentSummary | null
+  /**
+   * Set on an agent that is part of 007 itself rather than a `wf_agent` row —
+   * today only the built-in compactor. `getAgent` returns one so it can be
+   * shown; `listAgents` never does, so no picker can offer it, and every write
+   * to its id is refused.
+   */
+  builtIn?: { prompt: string; version: number }
 }
 
 /** The decision half of {@link WfAgentSummary} — see its `decision` field. */

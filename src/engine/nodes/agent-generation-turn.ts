@@ -3,6 +3,7 @@ import type { LanguageModel, ModelMessage, StepResult, ToolSet } from 'ai'
 import { errorMessage } from '../error-message'
 import type { StreamSink } from '../stream-sink'
 
+import type { CompactionRecord } from './agent-generation-compaction'
 import {
   createTurnClock,
   logToolCallStart,
@@ -54,6 +55,8 @@ export type AgentLoopState = {
   stoppedOnTokenBudget: boolean
   /** Set when the context guard stopped the research to protect the window. */
   stoppedOnContextLimit: boolean
+  /** Every compaction attempted so far, failed ones included. */
+  compactions: CompactionRecord[]
   /**
    * Whether the turn now being generated was DENIED tools, and so must answer.
    * Re-decided by `prepareStep` on every turn; read by the delta forwarder (only
@@ -83,6 +86,7 @@ export function createLoopState(
     observedGrowth: 0,
     stoppedOnTokenBudget: false,
     stoppedOnContextLimit: false,
+    compactions: [],
     stepMustAnswer: false,
   }
 }

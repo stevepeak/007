@@ -93,7 +93,7 @@ describe('publish_agent — the dry run', () => {
     expect(out.dryRun).toBe(true)
     expect(out.changed).toEqual(['prompt'])
     // 12 hex chars: the first 6 bytes of a SHA-256 of the reviewed draft.
-    expect(out.confirm).toBe('68501ab66e91')
+    expect(out.confirm).toBe('d31f06791a4a')
     expect(out.affected).toEqual(blastRadius)
   })
 

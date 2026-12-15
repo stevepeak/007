@@ -66,7 +66,9 @@ export function AgentSelect({
         </div>
       }
       trailing={
-        value.agentId ? (
+        // A built-in agent has no published versions to pin.
+        value.agentId &&
+        !agents.find((a) => a.id === value.agentId)?.builtIn ? (
           <VersionStepper
             agentId={value.agentId}
             version={value.version}

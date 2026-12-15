@@ -6,6 +6,7 @@ import {
 } from '../../engine/decision-agent-schema'
 import {
   agentConfigSchema,
+  customCompactorRef,
   type AgentConfig,
   type WfRunManifestEntry,
   type WfRunManifestRef,
@@ -42,7 +43,8 @@ import { selectChunked } from './shared'
  * nested nodes find their entries. An agent's DELEGATION whitelist
  * (`config.subAgents.targets`) is resolved the same way — a `spawn_*` tool
  * launches those targets inline at run time, so they must be in the manifest
- * too, transitively. Reference cycles (A calls B calls A) are a hard error for
+ * too, transitively, and so is a custom compactor (`config.compaction.agent`).
+ * Reference cycles (A calls B calls A) are a hard error for
  * workflows — inline execution would otherwise recurse forever; agent→agent
  * delegation cycles are bounded harmlessly by the `agentId@pin` dedup.
  */
@@ -151,12 +153,19 @@ export async function resolveRunManifest(
       name: agent?.name ?? '',
       config,
     })
-    // Freeze the agent's delegation targets so its `spawn_*` tools resolve.
-    await loadLevel(
-      config.subAgents.targets
+    // Freeze the agent's delegation targets so its `spawn_*` tools resolve,
+    // and its custom compactor so compaction calls the version the run froze.
+    // The built-in compactor lives in code and needs no entry.
+    const compactor = customCompactorRef(config)
+    await loadLevel([
+      ...config.subAgents.targets
         .filter((t) => t.kind === 'agent')
         .map((t) => ({ agentId: t.id, pin: t.version })),
-    )
+      ...(compactor ? [{ agentId: compactor.id, pin: compactor.version }] : []),
+    ])
+    if (compactor) {
+      await resolveAgentPin(compactor.id, compactor.version, stack)
+    }
     for (const target of config.subAgents.targets) {
       if (target.kind === 'agent') {
         await resolveAgentPin(target.id, target.version, stack)

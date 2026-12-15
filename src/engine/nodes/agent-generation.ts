@@ -9,6 +9,7 @@ import { errorFeedLine } from '../error-detail'
 import { MODEL_MAX_RETRIES } from '../model-budget'
 import { strictifyToolSet } from '../strict-schema'
 
+import { withCompaction } from './agent-generation-compaction'
 import {
   canStreamAnswer,
   driveGenerate,
@@ -106,6 +107,7 @@ async function runToolLoop(
     toolTokenBudget,
     contextLength,
     answerReservePercent,
+    compaction,
     streamReasoning,
     streamToolCalls,
     systemPrompt,
@@ -153,18 +155,29 @@ async function runToolLoop(
       tools,
       stopWhen: stepCountIs(maxTurns),
       prepareStep: withActiveTools(
-        createPrepareStep({
-          state,
-          modelId,
-          maxTurns,
-          answeringModel,
-          hasTools: Object.keys(tools).length > 0,
-          contextLength,
-          answerReservePercent,
-          toolTokenBudget,
-          requireToolFirstTurn,
-          sink,
-        }),
+        withOptionalCompaction(
+          createPrepareStep({
+            state,
+            modelId,
+            maxTurns,
+            answeringModel,
+            hasTools: Object.keys(tools).length > 0,
+            contextLength,
+            answerReservePercent,
+            toolTokenBudget,
+            requireToolFirstTurn,
+            sink,
+          }),
+          compaction && {
+            plan: compaction,
+            state,
+            contextLength,
+            agentSystemPrompt: systemPrompt,
+            abortSignal: guard.signal,
+            maxRetries: budget?.maxRetries ?? MODEL_MAX_RETRIES,
+            sink,
+          },
+        ),
         toolSearch,
       ),
       // Per-round-trip and per-tool watchdogs, native to the AI SDK: each is armed
@@ -219,6 +232,7 @@ async function runToolLoop(
     ...(contextLength != null ? { contextLength } : {}),
     ...(state.stoppedOnTokenBudget ? { stoppedOnTokenBudget: true } : {}),
     ...(state.stoppedOnContextLimit ? { stoppedOnContextLimit: true } : {}),
+    ...(state.compactions.length > 0 ? { compactions: state.compactions } : {}),
     ...disabledToolsMeta(failureLimit?.disabled() ?? []),
   })
   // Every throw below leaves carrying the trace built so far, so a failed step
@@ -420,12 +434,20 @@ export async function runAgentGeneration(
  * deferred. Re-read every turn, so a tool loaded on turn 2 is callable on 3.
  * A turn the policy already narrowed (an answering turn: none) stays narrowed. */
 function withActiveTools(
-  prepareStep: (opts: PrepareStepOpts) => PreparedStep,
+  prepareStep: (opts: PrepareStepOpts) => PreparedStep | Promise<PreparedStep>,
   toolSearch: ToolSearch | null,
-): (opts: PrepareStepOpts) => PreparedStep {
+): (opts: PrepareStepOpts) => PreparedStep | Promise<PreparedStep> {
   if (!toolSearch) return prepareStep
-  return (opts) => {
-    const step = prepareStep(opts)
+  return async (opts) => {
+    const step = await prepareStep(opts)
     return { ...step, activeTools: step.activeTools ?? toolSearch.activeTools() }
   }
+}
+
+/** The turn policy, behind compaction when the agent has it on. */
+function withOptionalCompaction(
+  prepareStep: (opts: PrepareStepOpts) => PreparedStep,
+  compaction: Parameters<typeof withCompaction>[1] | undefined,
+): (opts: PrepareStepOpts) => PreparedStep | Promise<PreparedStep> {
+  return compaction ? withCompaction(prepareStep, compaction) : prepareStep
 }

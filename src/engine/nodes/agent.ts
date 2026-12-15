@@ -1,6 +1,15 @@
-import type { Tool } from 'ai'
+import type { LanguageModel, Tool } from 'ai'
 
-import { structuredInputFields } from '../agent-config-schema'
+import {
+  BUILTIN_COMPACTOR_ID,
+  customCompactorRef,
+  structuredInputFields,
+} from '../agent-config-schema'
+import {
+  BUILTIN_COMPACTOR_NAME,
+  BUILTIN_COMPACTOR_PROMPT,
+  BUILTIN_COMPACTOR_VERSION,
+} from '../builtin-compactor'
 import type { ModelFactory, RunFlags } from '../config'
 import {
   agentFromManifest,
@@ -26,6 +35,7 @@ import {
   type AgentNodeResult,
   type RunAgentGenerationArgs,
 } from './agent-generation'
+import type { CompactionPlan } from './agent-generation-compaction'
 import {
   buildAgentMessages,
   coerceToMessages,
@@ -176,6 +186,8 @@ export async function runAgentConfig<TDeps>(args: {
     toolDeps: TDeps
     sink?: StreamSink
     modelBudget?: ModelBudget
+    /** Where a custom compactor resolves from. */
+    manifest?: WfRunManifestEntry[]
   }
 }): Promise<AgentNodeResult> {
   const { config, ctx } = args
@@ -239,6 +251,7 @@ export async function runAgentConfig<TDeps>(args: {
     toolTokenBudget: config.toolTokenBudget,
     contextLength: args.contextLength,
     answerReservePercent: config.answerReservePercent,
+    compaction: resolveCompactionPlan({ config, model, modelId: args.modelId, ctx }),
     maxToolFailures: config.maxToolFailures,
     streamReasoning: args.stream.reasoning,
     streamToolCalls: args.stream.toolCalls,
@@ -261,6 +274,67 @@ export async function runAgentConfig<TDeps>(args: {
     sink: ctx.sink,
   })
 }
+/**
+ * The compactor this agent calls, or undefined when compaction is off.
+ *
+ * The built-in runs on the agent's own model. A custom compactor runs on its
+ * own model, from its frozen manifest entry. One missing from the manifest (a
+ * draft pointing at a compactor with no published version) falls back to the
+ * built-in with a warning: compaction is a convenience, and failing the agent
+ * over it would be worse than compacting with the default.
+ */
+function resolveCompactionPlan(args: {
+  config: AgentConfig
+  model: LanguageModel
+  modelId: string
+  ctx: {
+    getModel: ModelFactory
+    manifest?: WfRunManifestEntry[]
+    sink?: StreamSink
+  }
+}): CompactionPlan | undefined {
+  const { config, ctx } = args
+  // Optional despite the type: a run manifest frozen before this field existed
+  // holds the config unparsed, and a retried old run reads it as stored.
+  const setting = config.compaction as AgentConfig['compaction'] | undefined
+  if (!setting || setting.mode === 'off') return undefined
+  const builtIn: CompactionPlan = {
+    atPercent: setting.atPercent,
+    compactor: {
+      id: BUILTIN_COMPACTOR_ID,
+      name: BUILTIN_COMPACTOR_NAME,
+      version: BUILTIN_COMPACTOR_VERSION,
+      systemPrompt: BUILTIN_COMPACTOR_PROMPT,
+      model: args.model,
+      modelId: args.modelId,
+    },
+  }
+  const ref = customCompactorRef(config)
+  if (!ref) return builtIn
+  const entry = agentFromManifest(ctx.manifest ?? [], ref.id, ref.version)
+  if (!entry) {
+    void ctx.sink?.log?.({
+      level: 'warn',
+      message: `Compactor agent ${ref.id} is not in the run manifest; using the built-in compactor.`,
+    })
+    return builtIn
+  }
+  return {
+    atPercent: setting.atPercent,
+    compactor: {
+      id: entry.id,
+      name: entry.name || 'Compactor agent',
+      version: entry.versionNumber,
+      systemPrompt: entry.config.prompt,
+      model: ctx.getModel(entry.config.modelId, {
+        reasoning: entry.config.reasoning,
+        keyPoolId: entry.config.keyPoolId ?? config.keyPoolId,
+      }),
+      modelId: entry.config.modelId,
+    },
+  }
+}
+
 export async function executeAgentNode<TDeps>(
   deps: ExecuteAgentNodeArgs<TDeps>,
 ): Promise<AgentNodeResult> {

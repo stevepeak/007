@@ -18,6 +18,8 @@ import {
   agentConfigSchema,
   agentInputVariables,
   agentModelRequirements,
+  BUILTIN_COMPACTOR_ID,
+  customCompactorRef,
   type AgentConfig,
 } from '../../engine/graph'
 import { stableEqual } from '../../engine/stable-stringify'
@@ -43,6 +45,7 @@ import {
   updateAgentDraft,
   updateAgentMeta,
 } from '../../storage/data'
+import { builtinCompactorSummary } from '../builtin-agents'
 import type {
   AgentPreviewMessage,
   WfAgentDetail,
@@ -177,6 +180,50 @@ function decisionModelId(kind: WfAgentKind, config: unknown): string | null {
   return typeof modelId === 'string' && modelId.length > 0 ? modelId : null
 }
 
+/**
+ * Why a custom compactor can't do the job, or nothing. It is handed a
+ * conversation and its answer becomes the summary, so it has to be a generation
+ * agent that takes a conversation and writes text, with a published version for
+ * the run manifest to freeze.
+ */
+async function compactorIssues(args: {
+  c: HandlerCtx
+  agentId: string | null
+  config: AgentConfig
+}): Promise<string[]> {
+  const ref = customCompactorRef(args.config)
+  if (!ref) return []
+  if (ref.id === args.agentId) {
+    return ['An agent cannot be its own compactor.']
+  }
+  const target = await getAgent(args.c.db, ref.id)
+  if (!target || target.agent.archived) {
+    return ['The compactor agent no longer exists. Pick another compactor.']
+  }
+  const name = target.agent.name
+  if (toAgentKind(target.agent.kind) !== 'generation') {
+    return [`${name} is a decision agent and cannot compact a conversation.`]
+  }
+  const version =
+    ref.version == null
+      ? target.currentVersion
+      : await agentVersionByNumber(args.c.db, ref.id, ref.version)
+  if (!version) {
+    return [`${name} has no published version${ref.version == null ? '' : ` v${ref.version}`} to compact with.`]
+  }
+  const parsed = agentConfigSchema.safeParse(version.config)
+  if (!parsed.success) return [`${name}'s config could not be read.`]
+  const compactor = parsed.data
+  const issues: string[] = []
+  if (compactor.inputKind !== 'conversation') {
+    issues.push(`${name} must take a conversation as its input to compact one.`)
+  }
+  if (compactor.output.kind !== 'text') {
+    issues.push(`${name} must write text: its answer becomes the summary.`)
+  }
+  return issues
+}
+
 export function buildAgentHandlers<TDeps>(
   opts: CreateWfSdkHandlersOptions<TDeps>,
 ): Pick<
@@ -207,6 +254,8 @@ export function buildAgentHandlers<TDeps>(
   // deliberately incomplete (its question prompt is the author's to write).
   const assertRunnable = async (args: {
     c: HandlerCtx
+    /** The agent being written, or null on create. */
+    agentId: string | null
     kind: WfAgentKind
     config: AnyAgentConfig
     matrix: boolean
@@ -236,6 +285,9 @@ export function buildAgentHandlers<TDeps>(
       ),
       matrix: args.matrix,
     })
+    if (generation) {
+      issues.push(...(await compactorIssues({ c, agentId: args.agentId, config: generation })))
+    }
     if (issues.length > 0) throw new BadRequestError(issues.join('\n'))
   }
 
@@ -255,6 +307,9 @@ export function buildAgentHandlers<TDeps>(
 
     getAgent: async (c) => {
       const { agentId } = c.params
+      if (agentId === BUILTIN_COMPACTOR_ID) {
+        return { agent: builtinCompactorSummary(), draft: null, currentVersion: null }
+      }
       const result = await getAgent(c.db, agentId)
       if (!result) {
         return null
@@ -296,7 +351,7 @@ export function buildAgentHandlers<TDeps>(
       const kind = toAgentKind(p.kind)
       const config = parseConfigOfKind(kind, p.config)
       // Create publishes v1, so it is held to the catalog half of the gate.
-      await assertRunnable({ c, kind, config, matrix: false })
+      await assertRunnable({ c, agentId: null, kind, config, matrix: false })
       return await createAgent(c.db, {
         name: p.name,
         kind,
@@ -358,7 +413,7 @@ export function buildAgentHandlers<TDeps>(
       // a published one must be complete, because a rule that cannot hold
       // (wrong op for its question type, unknown choice key, `is` with no side)
       // evaluates false at run time and silently falls through to the fallback.
-      await assertRunnable({ c, kind, config, matrix: true })
+      await assertRunnable({ c, agentId, kind, config, matrix: true })
       // The AI change summary and the field-level diff are both written
       // against `AgentConfig`'s field names, so they only apply to a
       // generation agent. A decision agent publishes with the change LOG

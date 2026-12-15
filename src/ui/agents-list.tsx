@@ -6,6 +6,7 @@ import {
   starterDecisionAgentConfig,
   type WfAgentKind,
 } from '../engine'
+import { builtinCompactorSummary } from '../server/builtin-agents'
 
 import { AgentAvatar, DEFAULT_AGENT_COLOR } from './agent-appearance'
 import { AssetCard } from './asset-card'
@@ -139,6 +140,7 @@ export function AgentsList({ className }: AgentsListProps) {
           referenceKinds: [],
           toolTokenBudget: null,
           answerReservePercent: 10,
+          compaction: { mode: 'off', atPercent: 60, agent: null },
           maxToolFailures: DEFAULT_MAX_TOOL_FAILURES,
           output: { kind: 'text' },
           inputKind: 'task',
@@ -311,6 +313,42 @@ export function AgentsList({ className }: AgentsListProps) {
             />
           )
         })}
+      </div>
+
+      <BuiltinAgents />
+    </div>
+  )
+}
+
+/**
+ * Agents that are part of 007 itself. Not `wf_agent` rows — `listAgents` never
+ * returns them, so no picker offers them — but shown here so an author can find
+ * and read them. Their page is read-only.
+ */
+function BuiltinAgents() {
+  const { navigate } = useWfNav()
+  const compactor = builtinCompactorSummary()
+  return (
+    <div className="space-y-2 pt-2">
+      <div className="text-xs font-medium tracking-wide text-neutral-400 uppercase">
+        Built into 007
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <AssetCard
+          onClick={() => navigate(`agents/${compactor.id}/edit`)}
+          avatar={<AgentAvatar agent={compactor} size="lg" />}
+          eyebrow="Built-in"
+          eyebrowTitle="Part of 007. It can be read but not edited."
+          title={compactor.name}
+          description={compactor.description}
+          footer={
+            <Stat
+              label="Model"
+              value="The compacted agent's"
+              title="Runs on the model of the agent whose conversation it compacts"
+            />
+          }
+        />
       </div>
     </div>
   )

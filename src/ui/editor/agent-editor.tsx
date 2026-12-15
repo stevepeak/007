@@ -15,6 +15,7 @@ import { AgentEditorChrome } from './agent-editor-chrome'
 import { AgentConfigPanel } from './agent-editor-config-panel'
 import { AgentEvalsPanel } from './agent-editor-evals'
 import { PlaygroundPanel } from './agent-editor-playground'
+import { BuiltinAgentView } from './builtin-agent-view'
 import { DecisionAgentEditorInner } from './decision-agent-editor'
 import {
   useAgentDraft,
@@ -46,10 +47,24 @@ export function AgentEditor({
     <PageQueryState
       query={query}
       className={className}
-      isEmpty={(data) => !(data?.draft?.config ?? data?.currentVersion?.config)}
+      isEmpty={(data) => {
+        return (
+          !data?.agent.builtIn &&
+          !(data?.draft?.config ?? data?.currentVersion?.config)
+        )
+      }}
       emptyText="Agent has no configuration yet."
     >
       {(data) => {
+        if (data.agent.builtIn) {
+          return (
+            <BuiltinAgentView
+              agent={data.agent}
+              builtIn={data.agent.builtIn}
+              className={className}
+            />
+          )
+        }
         const initialConfig = data.draft?.config ?? data.currentVersion?.config
         if (!initialConfig) return null
         const shared = {

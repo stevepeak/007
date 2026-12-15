@@ -5,6 +5,11 @@ import type { ModelBudget } from '../model-budget'
 import type { ReferenceIssue } from '../references'
 import type { StreamSink } from '../stream-sink'
 
+import type {
+  CompactionPlan,
+  CompactionRecord,
+} from './agent-generation-compaction'
+
 // What a generation is ASKED for and what it hands BACK — the contract between
 // `runAgentGeneration` and its two callers (the agent node, and a spawned
 // sub-agent), plus the shape of the meta a run step records.
@@ -158,6 +163,12 @@ export type AgentNodeMeta = {
    */
   stoppedOnContextLimit?: boolean
   /**
+   * Every thread compaction this execution attempted, in order — what was
+   * summarized, by which compactor, and the summary that replaced it. Absent
+   * when none ran. Their tokens are already in `totalUsage`.
+   */
+  compactions?: CompactionRecord[]
+  /**
    * Tools switched off mid-run because each failed `maxToolFailures` times.
    * Absent when none were.
    */
@@ -217,6 +228,11 @@ export type RunAgentGenerationArgs = {
    * to 10 when unset. Ignored without a `contextLength` to take a share of.
    */
   answerReservePercent?: number
+  /**
+   * Thread compaction, resolved by the caller from the agent's `compaction`
+   * setting. Omitted → off. Stands down without a `contextLength`.
+   */
+  compaction?: CompactionPlan
   /** Stream the model's reasoning to the user's 'progress' channel when true. */
   streamReasoning: boolean
   /** Announce each tool the model calls on the user's 'progress' channel when

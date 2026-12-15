@@ -1,5 +1,12 @@
 export {
   agentConfigSchema,
+  agentCompactionSchema,
+  BUILTIN_COMPACTOR_ID,
+  COMPACTION_MODES,
+  customCompactorRef,
+  DEFAULT_COMPACT_AT_PERCENT,
+  type AgentCompaction,
+  type CompactionMode,
   DEFAULT_MAX_TURNS,
   DEFAULT_MAX_TOOL_FAILURES,
   MAX_TOOL_FAILURES_CEILING,
@@ -501,3 +508,9 @@ export {
   type DecisionRollup,
   type RunDecisionAgentInput,
 } from './decision-agent'
+export {
+  BUILTIN_COMPACTOR_DESCRIPTION,
+  BUILTIN_COMPACTOR_NAME,
+  BUILTIN_COMPACTOR_PROMPT,
+  BUILTIN_COMPACTOR_VERSION,
+} from './builtin-compactor'

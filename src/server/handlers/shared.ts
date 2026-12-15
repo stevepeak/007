@@ -9,6 +9,7 @@ import {
   workflowGraphShapeSchema,
   type AgentConfig,
   type WorkflowGraph,
+  BUILTIN_COMPACTOR_ID,
 } from '../../engine/graph'
 import type { WfLogger } from '../../engine/logger'
 import type { WfDb } from '../../storage/client'
@@ -426,6 +427,11 @@ export async function requireAgentExists(
   db: WfDb,
   agentId: string,
 ): Promise<void> {
+  if (agentId === BUILTIN_COMPACTOR_ID) {
+    throw new BadRequestError(
+      'The built-in compactor is part of 007 and cannot be changed. Create an agent and choose it as the compactor instead.',
+    )
+  }
   if (!(await agentExists(db, agentId))) {
     throw new NotFoundError('Agent not found')
   }

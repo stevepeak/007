@@ -21,6 +21,7 @@ import { useWfComponents } from '../context'
 import { KeyPoolSelect, useKeyPoolsEnabled } from '../key-pool-select'
 
 import { AgentBudgetSection } from './agent-editor-budget'
+import { AgentCompactionSection } from './agent-editor-compaction'
 import { AgentInputEditor } from './agent-input-editor'
 import { AgentOutputEditor } from './agent-output-editor'
 import { AgentReferencesSection } from './agent-references-section'
@@ -298,6 +299,14 @@ export function AgentConfigPanel({
         modelLabel={selectedModel?.label}
         contextLength={selectedModel?.contextLength}
         costPerMTok={selectedModel?.costPerMTok}
+      />
+
+      <AgentCompactionSection
+        agentId={agentId}
+        config={config}
+        patch={patch}
+        contextLength={selectedModel?.contextLength}
+        modelLabel={selectedModel?.label}
       />
 
       {/* Settings — behavior switches that aren't limits. What the

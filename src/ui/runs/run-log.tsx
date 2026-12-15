@@ -11,6 +11,7 @@ import {
   GitBranch,
   Repeat,
   Scissors,
+  Shrink,
   User,
   Wrench,
 } from 'lucide-react'
@@ -550,6 +551,34 @@ function AgentMetaBar({
   )
 }
 
+type CompactionRecord = NonNullable<AgentNodeMeta['compactions']>[number]
+
+/** One thread compaction: what was summarized, by which compactor, into what. */
+function compactionStep(c: CompactionRecord): LogStep {
+  const by = `${c.compactorName}${c.compactorVersion != null ? ` v${c.compactorVersion}` : ''}`
+  const before = `${c.estimated ? '~' : ''}${formatTokens(c.beforeTokens)} tokens`
+  return c.error
+    ? {
+        tone: 'warn',
+        icon: <Shrink className="size-3.5" />,
+        title: 'Compaction failed — continued uncompacted',
+        subtitle: `${before} · ${by}`,
+        body: <div className="text-xs text-neutral-600">{c.error}</div>,
+      }
+    : {
+        tone: 'system',
+        icon: <Shrink className="size-3.5" />,
+        title: `Compacted ${c.compactedMessages} earlier messages`,
+        subtitle: `at ${before} · ${by}`,
+        aside: formatDurationMs(c.durationMs),
+        body: (
+          <div className="text-xs whitespace-pre-wrap text-neutral-600">
+            {c.summary}
+          </div>
+        ),
+      }
+}
+
 export function RunLog({ step }: { step: WfRunStepDTO }) {
   const agentMeta = asAgentMeta(step.meta)
   const iterMeta = readIterationMeta(step.meta)
@@ -590,6 +619,10 @@ export function RunLog({ step }: { step: WfRunStepDTO }) {
         : step.output
     const turnCount = agentMeta.steps.length
     for (const [i, s] of agentMeta.steps.entries()) {
+      // A compaction ran before this turn, on the conversation it was sent.
+      for (const c of agentMeta.compactions ?? []) {
+        if (c.stepNumber === s.stepNumber) steps.push(compactionStep(c))
+      }
       steps.push(
         turnStep({
           index: i,

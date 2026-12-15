@@ -236,6 +236,7 @@ describe('runDecisionEvalCell', () => {
         maxTurns: 1,
         toolTokenBudget: null,
         answerReservePercent: 10,
+        compaction: { mode: 'off', atPercent: 60, agent: null },
         maxToolFailures: 2,
         requireToolFirstTurn: false,
         reasoning: false,

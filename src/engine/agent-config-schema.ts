@@ -116,6 +116,55 @@ export const MAX_TOOL_FAILURES_CEILING = 5
 export const WEB_SEARCH_MODES = ['off', 'on', 'auto'] as const
 export type WebSearchMode = (typeof WEB_SEARCH_MODES)[number]
 
+/**
+ * The id the hard-coded compactor answers to. It is not a `wf_agent` row: it
+ * lives in code (`builtin-compactor.ts`), so a run needs no manifest entry for it
+ * and no author can edit it. The `007:` prefix cannot collide with a row id,
+ * which is a UUID.
+ */
+export const BUILTIN_COMPACTOR_ID = '007:compactor'
+export const DEFAULT_COMPACT_AT_PERCENT = 60
+export const COMPACTION_MODES = ['off', 'auto'] as const
+export type CompactionMode = (typeof COMPACTION_MODES)[number]
+
+/**
+ * Thread compaction.
+ *
+ * - `off`  — the conversation grows until the context guard makes the agent
+ *            answer with what it has.
+ * - `auto` — when the conversation reaches `atPercent` of the model's window,
+ *            the older messages are replaced by one summary written by the
+ *            compactor agent, and the loop carries on.
+ *
+ * `agent` null means the built-in compactor, which runs on this agent's own
+ * model. A custom compactor is a conversation agent with text output: its
+ * system prompt is the guide for what a summary keeps. It runs as one turn with
+ * no tools, whatever tools its own config lists.
+ *
+ * Compaction lasts for one execution of the agent. The next chat turn arrives
+ * with the full thread again and compacts again if it is still over the line.
+ */
+export const agentCompactionSchema = z
+  .object({
+    mode: z.enum(COMPACTION_MODES).default('off'),
+    atPercent: z
+      .number()
+      .int()
+      .min(20)
+      .max(90)
+      .default(DEFAULT_COMPACT_AT_PERCENT),
+    agent: z
+      .object({
+        id: z.string().min(1),
+        // As a sub-agent target: null floats to the latest published version.
+        version: z.number().int().positive().nullable().default(null),
+      })
+      .nullable()
+      .default(null),
+  })
+  .default({ mode: 'off', atPercent: DEFAULT_COMPACT_AT_PERCENT, agent: null })
+export type AgentCompaction = z.infer<typeof agentCompactionSchema>
+
 // The versioned configuration of a reusable **agent** (a `wf_agent`). Workflow
 // agent nodes don't carry this — they point at an agent by id and the run
 // manifest freezes the resolved config. Name/icon/color are display metadata on
@@ -206,6 +255,10 @@ const agentConfigObjectSchema = z.object({
   // author sets is only the part they can actually reason about: how much room
   // their answers need. See `runToolLoop`.
   answerReservePercent: z.number().int().min(2).max(50).default(10),
+  // Replace older messages with a summary once the conversation fills
+  // `atPercent` of the model's window, so a long thread keeps going instead of
+  // hitting the window guard above. See {@link agentCompactionSchema}.
+  compaction: agentCompactionSchema,
   // How many times ONE tool may fail (throw) in a single execution of this agent
   // before it is switched off for the rest of that execution.
   //
@@ -426,6 +479,18 @@ export const agentConfigSchema = z
           'A structured agent needs an input schema with at least one field — e.g. z.object({ query: z.string().describe("…") }).',
       })
     }
+    // Compaction has to fire while the window guard would still let the loop
+    // run; past that line the guard always wins and compaction never happens.
+    if (
+      config.compaction.mode === 'auto' &&
+      config.compaction.atPercent + config.answerReservePercent >= 100
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['compaction', 'atPercent'],
+        message: `Compact at less than ${100 - config.answerReservePercent}% — above that the answer reserve (${config.answerReservePercent}%) stops the agent before compaction can run.`,
+      })
+    }
   })
 export type AgentConfig = z.infer<typeof agentConfigSchema>
 
@@ -515,4 +580,20 @@ export type AgentOverride = {
    */
   reasoning?: boolean
   config?: AgentConfig
+}
+
+/**
+ * The custom compactor an agent points at, or null for the built-in one (or
+ * compaction off). Naming the built-in id explicitly means the built-in too, so
+ * a picker that hands back {@link BUILTIN_COMPACTOR_ID} needs no special case.
+ */
+export function customCompactorRef(
+  config: Pick<AgentConfig, 'compaction'>,
+): { id: string; version: number | null } | null {
+  // Optional despite the type: configs frozen into a run manifest before this
+  // field existed are read as stored, without the schema's default.
+  const setting = config.compaction as AgentConfig['compaction'] | undefined
+  const ref = setting?.agent
+  if (!setting || setting.mode === 'off' || !ref) return null
+  return ref.id === BUILTIN_COMPACTOR_ID ? null : ref
 }
