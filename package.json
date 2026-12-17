@@ -57,7 +57,7 @@
     "@cloudflare/puppeteer": "2.0.1",
     "@dagrejs/dagre": "^3.1.5",
     "@hookform/resolvers": "^7.0.22",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@sentry/cloudflare": "^11.28.0",
     "@tanstack/react-query": "^5.108.8",
     "@tiptap/core": "^3.35.2",
